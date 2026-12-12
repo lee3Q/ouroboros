@@ -377,6 +377,21 @@ def _result_usage(
     return _aggregate_turn_usages(turn_usages)
 
 
+def claude_sdk_usage(reports: Sequence[object]) -> dict[str, int] | None:
+    """Reconcile terminal SDK counters across attempts without exposing SDK metadata."""
+    if not reports or any(
+        not isinstance(report, Mapping) or any(not isinstance(key, str) for key in report)
+        for report in reports
+    ):
+        return None
+    try:
+        usages = [_validated_usage(report) for report in reports]
+        totals = _aggregate_turn_usages(usages)
+    except ClaudeCliOutputError:
+        return None
+    return {key: value for key, value in totals.items() if key in _TOKEN_USAGE_KEYS}
+
+
 def _validated_usage(raw_usage: Any) -> dict[str, Any]:
     """Return one canonical, internally reconciled usage authority.
 
