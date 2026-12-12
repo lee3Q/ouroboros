@@ -34,6 +34,10 @@ def handle_session_context_seed(
             )
         )
 
+    # A non-text goal is missing settled wording. Keep the normal gap questions.
+    if "goal" in session_context and not isinstance(session_context["goal"], str):
+        session_context = {**session_context, "goal": None}
+
     outcome = build_session_context_seed(session_context)
     if outcome.gap_questions:
         log.info(
