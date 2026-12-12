@@ -1,0 +1,57 @@
+[
+  {
+    "confidence": 1.0,
+    "evidence": [],
+    "key": "sync",
+    "rationale": "",
+    "reversible": true,
+    "source": "user_preference",
+    "status": "confirmed",
+    "value": "Keep sync=offline."
+  },
+  {
+    "confidence": 0.83,
+    "evidence": [
+      "requester answer, interview round 1"
+    ],
+    "key": "decor.requester",
+    "provenance": "user_confirmed",
+    "question": "Badge decoration?",
+    "rationale": "The requester answered this interview question.",
+    "requester_round": 1,
+    "reversible": true,
+    "source": "user_preference",
+    "status": "weak",
+    "value": "Use rim=copper."
+  },
+  {
+    "confidence": 0.83,
+    "evidence": [
+      "requester answer, interview round 2"
+    ],
+    "key": "decor.requester",
+    "provenance": "user_confirmed",
+    "question": "Badge decoration?",
+    "rationale": "The requester answered this interview question.",
+    "requester_round": 2,
+    "reversible": true,
+    "source": "user_preference",
+    "status": "weak",
+    "value": "rim 의무 철회."
+  },
+  {
+    "confidence": 0.83,
+    "evidence": [
+      "requester answer, interview round 3"
+    ],
+    "key": "decor.requester",
+    "provenance": "user_confirmed",
+    "question": "Badge decoration?",
+    "rationale": "The requester answered this interview question.",
+    "requester_round": 3,
+    "reversible": true,
+    "source": "user_preference",
+    "status": "confirmed",
+    "value": "Use rim=copper."
+  }
+]

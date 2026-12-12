@@ -1,0 +1,47 @@
+Review the results of Level 0 parallel AC execution.
+
+## Level 0 Results
+
+
+## File Conflicts Detected
+- `(assembled product)` modified by: AC 1, AC 2
+
+## Whole Product Integration Contract
+Goal
+Create badge.json for a museum kiosk. Store required settings as string fields, omit optional fields and include title and frame set to ready.
+
+Constraints
+- Keep sync=offline.
+- 바탕은 mat=회색으로 변경.
+
+Acceptance criteria
+- The badge opens as JSON.
+- Title and frame are ready.
+
+## Integration Review
+Review the complete assembled product across all slices. Verify entrypoints,
+cross-slice imports and wiring, shared state and configuration, and the
+end-to-end user flow. Repair any seam mismatch you find with the available
+editing tools, then report the changes in the JSON response.
+Set integration_passed to the JSON boolean true only after verifying the assembled
+product works. Set it to false if verification is incomplete or issues remain.
+Explain the decision in review_summary.
+
+
+## Your Tasks
+1. Read the conflicting files using the Read tool
+2. Run `git diff` if needed to understand changes
+3. If edits from different ACs conflict, resolve them using the Edit tool
+4. Provide your review as a structured JSON response:
+
+```json
+{
+  "integration_passed": false,
+  "review_summary": "Brief analysis of the level results",
+  "fixes_applied": ["Description of fix 1", "..."],
+  "warnings_for_next_level": ["Warning 1 for next ACs", "..."],
+  "conflicts_resolved": ["(assembled product)"]
+}
+```
+
+Return exactly one JSON object, either bare or in one fenced block labeled json. Do not add prose before or after it, or any additional blocks.

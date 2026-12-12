@@ -1,0 +1,156 @@
+{
+  "calls": [
+    {
+      "after": {
+        "frame": "ready",
+        "sync": "offline"
+      },
+      "before": null,
+      "history": [
+        "Add seal=crane."
+      ],
+      "prompt": "You are an autonomous coding agent executing a task for the Ouroboros workflow system.\n\n## Guidelines\n- Complete every acceptance criterion before you report the task done\n- Use the tools the active runtime provides to accomplish each criterion\n- Write clean, well-tested code following project conventions\n- Report progress clearly as you work\n- If you encounter blockers, explain them clearly\n\n\n## Seed Contract\nThe Seed is the immutable source of truth for this execution. Interpret every execution decision through this contract.\n\n## Goal\nCreate badge.json for a museum kiosk. Store required settings as string fields, omit optional fields and include title and frame set to ready.\n\n## Task Type\ncode\n\n## Constraints\n- Keep sync=offline.\n\n## Requester answers (confirmed)\nThe person who made the request answered these questions. Each question and answer\nis quoted exactly, line by line after \"> \". These quotes include answer history.\nConstraints and acceptance criteria take precedence over conflicting answers.\nFollow each explicit correction or withdrawal only for the part it changes.\nKeep compatible requirements from every answer. Do not infer a change from\nlist order alone or treat a question as approval.\nUse Current confirmations for the named facets. A reapproval overrides a\nconflicting earlier correction or withdrawal. History supplies only compatible\ndetails that were never changed or withdrawn. A revision is local to its facet.\nUnresolved entries give no approval. If the scope of a change is unclear,\nleave it open for clarification. Never infer precedence from display order.\n\nHistory ['constraints'/'decor.requester', revision 1, round 1]\nQuestion:\n> Badge decoration?\nAnswer:\n> Add seal=crane.\n\nCurrent ['constraints'/'decor.requester', revision 2, round 2]\nQuestion:\n> Badge decoration?\nAnswer:\n> Withdraw the seal requirement.\n\n## Quality bar\nAnything this task creates is built at the level a user expects from a typical current product of that kind: the acceptance criteria are the floor, not the ceiling. Existing behavior and code that the goal does not ask to change stay as they are.\n\n## Expected experience (typical current products of this kind)\nResearch on current products of this kind found that users typically expect the capabilities below. Treat them as the floor of a good result, not a limit. The goal, the constraints and the requester's answers come first, then this list. Do not build a server, network service, account, payment or personal-data feature unless the request asks for it.\n- Readable badge.\n\n\n## Progress Tracking\n\nAs you work through each acceptance criterion, use these markers to track progress:\n- When you START working on a criterion: [AC_START: N] (where N is the criterion number)\n- When you COMPLETE a criterion: [AC_COMPLETE: N]\n\nExample:\n\"[AC_START: 1] I'll begin implementing the first criterion...\"\n\"...implementation done. [AC_COMPLETE: 1]\"\n\"[AC_START: 2] Moving on to the second criterion...\"\n\nThis helps track your progress through the acceptance criteria.\n\n\n## Self-Recovery Protocol\nIf you notice that the run is stalled, repeating the same failed edit, or making\nno acceptance-criterion progress, switch strategy before continuing:\n- spinning: stop retrying the same fix; isolate or bypass the blocker.\n- no_drift: gather the missing fact or inspect the source of truth.\n- diminishing_returns: change the approach, not the requested scope; remove\n  moving parts you added that the goal does not need, and keep every requested\n  behavior.\n- oscillation: choose one architecture and make the smallest coherent step.\n\nWhen you switch strategy, state the detected pattern and the new concrete next\nstep briefly, then continue implementing and verifying the acceptance criteria.",
+      "reply": "Saved badge.json",
+      "rules": [
+        "Keep sync=offline.",
+        "Withdraw the seal requirement."
+      ],
+      "stage": "runner",
+      "tools": [],
+      "unmarked": []
+    },
+    {
+      "after": {
+        "frame": "ready",
+        "sync": "offline"
+      },
+      "before": {
+        "frame": "ready",
+        "sync": "offline"
+      },
+      "history": [
+        "Add seal=crane."
+      ],
+      "prompt": "You review an app an AI built for this request: Create badge.json for a museum kiosk. Store required settings as string fields, omit optional fields and include title and frame set to ready.\n\n## Constraints\n- Keep sync=offline.\n\n## Acceptance Criteria\n1. The badge opens as JSON.\n2. Title and frame are ready.\n\n## Requester answers (confirmed)\nThe person who made the request answered these questions. Each question and answer\nis quoted exactly, line by line after \"> \". These quotes include answer history.\nConstraints and acceptance criteria take precedence over conflicting answers.\nFollow each explicit correction or withdrawal only for the part it changes.\nKeep compatible requirements from every answer. Do not infer a change from\nlist order alone or treat a question as approval.\nUse Current confirmations for the named facets. A reapproval overrides a\nconflicting earlier correction or withdrawal. History supplies only compatible\ndetails that were never changed or withdrawn. A revision is local to its facet.\nUnresolved entries give no approval. If the scope of a change is unclear,\nleave it open for clarification. Never infer precedence from display order.\n\nHistory ['constraints'/'decor.requester', revision 1, round 1]\nQuestion:\n> Badge decoration?\nAnswer:\n> Add seal=crane.\n\nCurrent ['constraints'/'decor.requester', revision 2, round 2]\nQuestion:\n> Badge decoration?\nAnswer:\n> Withdraw the seal requirement.\n\nResearch on current products of this kind found that users typically expect:\n- Readable badge.\n\nRead the code paths that run, as a strict reviewer. Do not modify any file. List concrete defects, one per line starting with \"- \", naming the file:\n1. First, anything in the request's basic use that violates an explicit requirement or does not work for a first-time user (for example, something they add that they then cannot see, input that should be rejected but is not, an action that does nothing, an error on load).\n2. Then each expected line above that the code does not do yet, or does only in part. Skip any part that conflicts with the request, its constraints, acceptance criteria or applicable requester answers. Keep explicitly requested features even when the user asks for simplicity.\nReply with the list only, or the single word NONE.",
+      "reply": "- badge.json missing title",
+      "rules": [
+        "Keep sync=offline.",
+        "Withdraw the seal requirement."
+      ],
+      "stage": "review",
+      "tools": [
+        "Read",
+        "Glob",
+        "Grep"
+      ],
+      "unmarked": []
+    },
+    {
+      "after": {
+        "sync": "offline",
+        "title": "ready"
+      },
+      "before": {
+        "frame": "ready",
+        "sync": "offline"
+      },
+      "history": [
+        "Add seal=crane."
+      ],
+      "prompt": "This project was built for this request: Create badge.json for a museum kiosk. Store required settings as string fields, omit optional fields and include title and frame set to ready.\n\n## Constraints\n- Keep sync=offline.\n\n## Acceptance Criteria\n1. The badge opens as JSON.\n2. Title and frame are ready.\n\n## Requester answers (confirmed)\nThe person who made the request answered these questions. Each question and answer\nis quoted exactly, line by line after \"> \". These quotes include answer history.\nConstraints and acceptance criteria take precedence over conflicting answers.\nFollow each explicit correction or withdrawal only for the part it changes.\nKeep compatible requirements from every answer. Do not infer a change from\nlist order alone or treat a question as approval.\nUse Current confirmations for the named facets. A reapproval overrides a\nconflicting earlier correction or withdrawal. History supplies only compatible\ndetails that were never changed or withdrawn. A revision is local to its facet.\nUnresolved entries give no approval. If the scope of a change is unclear,\nleave it open for clarification. Never infer precedence from display order.\n\nHistory ['constraints'/'decor.requester', revision 1, round 1]\nQuestion:\n> Badge decoration?\nAnswer:\n> Add seal=crane.\n\nCurrent ['constraints'/'decor.requester', revision 2, round 2]\nQuestion:\n> Badge decoration?\nAnswer:\n> Withdraw the seal requirement.\n\nA reviewer read the code and found these defects:\n- badge.json missing title\n\nFix only defects consistent with the request, its constraints, acceptance criteria and applicable requester answers. Fix the ones about the request's basic use first. Within that scope, keep everything that already works: before you rewrite a whole file, note every control, screen and feature it has, and check that the new file still has each. Do not add a server, network service, account, payment or personal-data feature unless the request asks for it. When you are done, check that every element, file, function and asset the running code uses exists, and run the project's tests if it has any.\n\nAfter basic use, fix every listed omission that fits the request, including expected features the user left open. If the user limited the request to a specific set, stay within that set.",
+      "reply": "Saved badge.json",
+      "rules": [
+        "Keep sync=offline.",
+        "Withdraw the seal requirement."
+      ],
+      "stage": "fix",
+      "tools": [
+        "Read",
+        "Write",
+        "Edit",
+        "Bash",
+        "Glob",
+        "Grep"
+      ],
+      "unmarked": []
+    },
+    {
+      "after": {
+        "sync": "offline",
+        "title": "ready"
+      },
+      "before": {
+        "sync": "offline",
+        "title": "ready"
+      },
+      "history": [
+        "Add seal=crane."
+      ],
+      "prompt": "A worker just changed an app an AI built for this request: Create badge.json for a museum kiosk. Store required settings as string fields, omit optional fields and include title and frame set to ready.\n\n## Constraints\n- Keep sync=offline.\n\n## Acceptance Criteria\n1. The badge opens as JSON.\n2. Title and frame are ready.\n\n## Requester answers (confirmed)\nThe person who made the request answered these questions. Each question and answer\nis quoted exactly, line by line after \"> \". These quotes include answer history.\nConstraints and acceptance criteria take precedence over conflicting answers.\nFollow each explicit correction or withdrawal only for the part it changes.\nKeep compatible requirements from every answer. Do not infer a change from\nlist order alone or treat a question as approval.\nUse Current confirmations for the named facets. A reapproval overrides a\nconflicting earlier correction or withdrawal. History supplies only compatible\ndetails that were never changed or withdrawn. A revision is local to its facet.\nUnresolved entries give no approval. If the scope of a change is unclear,\nleave it open for clarification. Never infer precedence from display order.\n\nHistory ['constraints'/'decor.requester', revision 1, round 1]\nQuestion:\n> Badge decoration?\nAnswer:\n> Add seal=crane.\n\nCurrent ['constraints'/'decor.requester', revision 2, round 2]\nQuestion:\n> Badge decoration?\nAnswer:\n> Withdraw the seal requirement.\n\nRead the code paths that run, as a strict reviewer. Do not modify any file. List only loading failures and defects in basic use for a first-time user, one per line starting with \"- \", naming the file: an error on load or in the main loop, an element, file, function, asset or module the running code uses that does not exist or is not loaded, a control that does nothing. Include violations of the confirmed request in basic use, even if the code runs but omits a required action or output. Do not list other missing features.\nReply with the list only, or the single word NONE.",
+      "reply": "- badge.json missing frame",
+      "rules": [
+        "Keep sync=offline.",
+        "Withdraw the seal requirement."
+      ],
+      "stage": "recheck",
+      "tools": [
+        "Read",
+        "Glob",
+        "Grep"
+      ],
+      "unmarked": []
+    },
+    {
+      "after": {
+        "frame": "ready",
+        "sync": "offline",
+        "title": "ready"
+      },
+      "before": {
+        "sync": "offline",
+        "title": "ready"
+      },
+      "history": [
+        "Add seal=crane."
+      ],
+      "prompt": "This project was built for this request: Create badge.json for a museum kiosk. Store required settings as string fields, omit optional fields and include title and frame set to ready.\n\n## Constraints\n- Keep sync=offline.\n\n## Acceptance Criteria\n1. The badge opens as JSON.\n2. Title and frame are ready.\n\n## Requester answers (confirmed)\nThe person who made the request answered these questions. Each question and answer\nis quoted exactly, line by line after \"> \". These quotes include answer history.\nConstraints and acceptance criteria take precedence over conflicting answers.\nFollow each explicit correction or withdrawal only for the part it changes.\nKeep compatible requirements from every answer. Do not infer a change from\nlist order alone or treat a question as approval.\nUse Current confirmations for the named facets. A reapproval overrides a\nconflicting earlier correction or withdrawal. History supplies only compatible\ndetails that were never changed or withdrawn. A revision is local to its facet.\nUnresolved entries give no approval. If the scope of a change is unclear,\nleave it open for clarification. Never infer precedence from display order.\n\nHistory ['constraints'/'decor.requester', revision 1, round 1]\nQuestion:\n> Badge decoration?\nAnswer:\n> Add seal=crane.\n\nCurrent ['constraints'/'decor.requester', revision 2, round 2]\nQuestion:\n> Badge decoration?\nAnswer:\n> Withdraw the seal requirement.\n\nA reviewer read the code and found these defects:\n- badge.json missing frame\n\nFix only defects consistent with the request, its constraints, acceptance criteria and applicable requester answers. Fix the ones about the request's basic use first. Within that scope, keep everything that already works: before you rewrite a whole file, note every control, screen and feature it has, and check that the new file still has each. Do not add a server, network service, account, payment or personal-data feature unless the request asks for it. When you are done, check that every element, file, function and asset the running code uses exists, and run the project's tests if it has any.",
+      "reply": "Saved badge.json",
+      "rules": [
+        "Keep sync=offline.",
+        "Withdraw the seal requirement."
+      ],
+      "stage": "repair",
+      "tools": [
+        "Read",
+        "Write",
+        "Edit",
+        "Bash",
+        "Glob",
+        "Grep"
+      ],
+      "unmarked": []
+    }
+  ],
+  "expected": {
+    "frame": "ready",
+    "sync": "offline",
+    "title": "ready"
+  },
+  "file_ok": true,
+  "record": {
+    "defect_list": [
+      "badge.json missing title"
+    ],
+    "defects": 1,
+    "playtest": "no_browser",
+    "recheck": "found",
+    "regressions": [
+      "badge.json missing frame"
+    ],
+    "repair": "repaired",
+    "status": "fixed",
+    "visible_defects": []
+  },
+  "seed": "acceptance_criteria:\n- description: The badge opens as JSON.\n  semantic_ac_key: ac_8889f92e037a1ac8\n- description: Title and frame are ready.\n  semantic_ac_key: ac_ced3806ac15db160\nbrownfield_context:\n  context_references: []\n  existing_dependencies: []\n  existing_patterns: []\n  project_type: greenfield\nconstraints:\n- Keep sync=offline.\nevaluation_principles:\n- description: Evaluate only the session-settled requirements.\n  name: settled_requirements\n  weight: 1.0\nexit_conditions:\n- criteria: Every listed acceptance criterion passes.\n  description: All session-settled requirements are satisfied.\n  name: settled_requirements_met\ngoal: Create badge.json for a museum kiosk. Store required settings as string fields, omit optional fields and include title and frame set to ready.\nmetadata:\n  ambiguity_score: 0.2\n  created_at: '2026-01-01T00:00:00Z'\n  degraded: false\n  generation_mode: normal\n  interview_id: session-context\n  parent_seed_id: null\n  recovery_reason: null\n  seed_id: seed_badd00000001\n  unresolved_slots: []\n  version: 1.0.0\nontology_schema:\n  description: Requirements the session already settled, crystallized without an interview. Every entry is verbatim host-supplied material — no LLM composed any part of this Seed.\n  fields: []\n  name: SessionSettledContract\nrequester_answers:\n- answer: Add seal=crane.\n  decisions:\n  - key: decor.requester\n    revision: 1\n    round_number: 1\n    section: constraints\n    status: weak\n  question: Badge decoration?\n- answer: Withdraw the seal requirement.\n  decisions:\n  - key: decor.requester\n    revision: 2\n    round_number: 2\n    section: constraints\n    status: confirmed\n  question: Badge decoration?\nsourced_scope:\n  acceptance_criteria:\n  - The badge opens as JSON.\n  - Title and frame are ready.\n  constraints:\n  - Keep sync=offline.\n  expected_experience:\n  - Readable badge.\n  goal: Create badge.json for a museum kiosk. Store required settings as string fields, omit optional fields and include title and frame set to ready.\ntask_type: code\n",
+  "task": "Execute the following task according to the acceptance criteria:\n\n## Goal\nCreate badge.json for a museum kiosk. Store required settings as string fields, omit optional fields and include title and frame set to ready.\n\n## Acceptance Criteria\n1. The badge opens as JSON.\n2. Title and frame are ready.\n\n## Auto Recursion Guard\nDo not invoke `ooo auto`, `ouroboros_auto`, `ouroboros_start_auto`, or any MCP auto\ntool while executing this Seed. This execution is already downstream of any auto\nauthoring step. Implement the concrete Seed requirements directly; if evidence\nabout a prior auto run is needed, inspect existing artifacts/logs only and never\nstart a nested auto session.\n\nPlease execute each criterion in order, using the available tools to read, write, and modify code as needed.\nReport your progress and results for each criterion.\n"
+}

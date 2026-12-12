@@ -1,0 +1,113 @@
+{
+  "D5": {
+    "acceptance_criteria": [
+      {
+        "description": "The badge opens as JSON.",
+        "semantic_ac_key": "ac_8889f92e037a1ac8"
+      },
+      {
+        "description": "Title and frame are ready.",
+        "semantic_ac_key": "ac_ced3806ac15db160"
+      }
+    ],
+    "brownfield_context": {
+      "context_references": [],
+      "existing_dependencies": [],
+      "existing_patterns": [],
+      "project_type": "greenfield"
+    },
+    "constraints": [
+      "Keep sync=offline.",
+      "pin=솔 유지."
+    ],
+    "evaluation_principles": [
+      {
+        "description": "Evaluate only the session-settled requirements.",
+        "name": "settled_requirements",
+        "weight": 1.0
+      }
+    ],
+    "exit_conditions": [
+      {
+        "criteria": "Every listed acceptance criterion passes.",
+        "description": "All session-settled requirements are satisfied.",
+        "name": "settled_requirements_met"
+      }
+    ],
+    "goal": "Create badge.json for a museum kiosk. Store required settings as string fields, omit optional fields and include title and frame set to ready.",
+    "metadata": {
+      "ambiguity_score": 0.2,
+      "created_at": "2026-01-01T00:00:00Z",
+      "degraded": false,
+      "generation_mode": "normal",
+      "interview_id": "session-context",
+      "parent_seed_id": null,
+      "recovery_reason": null,
+      "seed_id": "seed_badd00000001",
+      "unresolved_slots": [],
+      "version": "1.0.0"
+    },
+    "ontology_schema": {
+      "description": "Requirements the session already settled, crystallized without an interview. Every entry is verbatim host-supplied material — no LLM composed any part of this Seed.",
+      "fields": [],
+      "name": "SessionSettledContract"
+    },
+    "task_type": "code"
+  },
+  "raw": {
+    "acceptance_criteria": [
+      {
+        "description": "The badge opens as JSON.",
+        "semantic_ac_key": "ac_8889f92e037a1ac8"
+      },
+      {
+        "description": "Title and frame are ready.",
+        "semantic_ac_key": "ac_ced3806ac15db160"
+      }
+    ],
+    "brownfield_context": {
+      "context_references": [],
+      "existing_dependencies": [],
+      "existing_patterns": [],
+      "project_type": "greenfield"
+    },
+    "constraints": [
+      "Keep sync=offline.",
+      "배지에 pin=솔 및 tag=눈 필수.",
+      "pin=솔 유지."
+    ],
+    "evaluation_principles": [
+      {
+        "description": "Evaluate only the session-settled requirements.",
+        "name": "settled_requirements",
+        "weight": 1.0
+      }
+    ],
+    "exit_conditions": [
+      {
+        "criteria": "Every listed acceptance criterion passes.",
+        "description": "All session-settled requirements are satisfied.",
+        "name": "settled_requirements_met"
+      }
+    ],
+    "goal": "Create badge.json for a museum kiosk. Store required settings as string fields, omit optional fields and include title and frame set to ready.",
+    "metadata": {
+      "ambiguity_score": 0.2,
+      "created_at": "2026-01-01T00:00:00Z",
+      "degraded": false,
+      "generation_mode": "normal",
+      "interview_id": "session-context",
+      "parent_seed_id": null,
+      "recovery_reason": null,
+      "seed_id": "seed_badd00000001",
+      "unresolved_slots": [],
+      "version": "1.0.0"
+    },
+    "ontology_schema": {
+      "description": "Requirements the session already settled, crystallized without an interview. Every entry is verbatim host-supplied material — no LLM composed any part of this Seed.",
+      "fields": [],
+      "name": "SessionSettledContract"
+    },
+    "task_type": "code"
+  }
+}

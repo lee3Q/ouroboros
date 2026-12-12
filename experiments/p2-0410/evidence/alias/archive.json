@@ -1,0 +1,13 @@
+{
+  "projected": [
+    "Keep sync=offline."
+  ],
+  "simulated": true,
+  "superseded_rounds": [
+    1
+  ],
+  "turns": [
+    "Show crest=ibis.",
+    "문장(crest) 표시 의무를 취소합니다."
+  ]
+}

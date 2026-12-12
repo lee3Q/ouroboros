@@ -1,0 +1,40 @@
+[
+  {
+    "confidence": 1.0,
+    "evidence": [],
+    "key": "sync",
+    "rationale": "",
+    "reversible": true,
+    "source": "user_preference",
+    "status": "confirmed",
+    "value": "Keep sync=offline."
+  },
+  {
+    "confidence": 0.83,
+    "evidence": [
+      "requester answer, interview round 1"
+    ],
+    "key": "decor.requester",
+    "provenance": "user_confirmed",
+    "question": "Badge decoration?",
+    "rationale": "The requester answered this interview question.",
+    "reversible": true,
+    "source": "user_preference",
+    "status": "weak",
+    "value": "배지에 pin=솔 및 tag=눈 필수."
+  },
+  {
+    "confidence": 0.83,
+    "evidence": [
+      "requester answer, interview round 2"
+    ],
+    "key": "decor.requester",
+    "provenance": "user_confirmed",
+    "question": "Badge decoration?",
+    "rationale": "The requester answered this interview question.",
+    "reversible": true,
+    "source": "user_preference",
+    "status": "confirmed",
+    "value": "tag만 철회하고 pin=솔 유지."
+  }
+]

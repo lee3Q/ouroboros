@@ -1,0 +1,14 @@
+{
+  "projected": [
+    "Keep sync=offline.",
+    "바탕은 mat=회색으로 변경."
+  ],
+  "simulated": true,
+  "superseded_rounds": [
+    1
+  ],
+  "turns": [
+    "바탕은 mat=밤색으로 설정.",
+    "바탕은 mat=회색으로 변경."
+  ]
+}

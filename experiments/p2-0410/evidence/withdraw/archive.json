@@ -1,0 +1,13 @@
+{
+  "projected": [
+    "Keep sync=offline."
+  ],
+  "simulated": true,
+  "superseded_rounds": [
+    1
+  ],
+  "turns": [
+    "Add seal=crane.",
+    "Withdraw the seal requirement."
+  ]
+}

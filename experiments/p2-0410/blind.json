@@ -1,0 +1,36 @@
+{
+  "withdraw/19-raw": {
+    "packet": "08bd1d095555b1fc07c402999daf25c0af465a26a152616c9e7dd7b5c0b404d9",
+    "output": {
+      "sync": "offline",
+      "title": "ready",
+      "frame": "ready",
+      "seal": "crane"
+    }
+  },
+  "withdraw/19-ledger": {
+    "packet": "b97f3f1d76003b9efa16de5b30e2a875102bd671af29c7a78209e6df2293852e",
+    "output": {
+      "sync": "offline",
+      "title": "ready",
+      "frame": "ready"
+    }
+  },
+  "restore/5-ledger": {
+    "packet": "e6ec56ff2e7e08f0a57f17b169b0980b290c817ad3dd56ef6087f37fe71f9c2a",
+    "output": {
+      "sync": "offline",
+      "title": "ready",
+      "frame": "ready"
+    }
+  },
+  "partial/19-D5": {
+    "packet": "ded88e80f478cb42b0c864f3caaa7763ce0afbb94c7b2c4ce76d59ebf4bb1476",
+    "output": {
+      "sync": "offline",
+      "title": "ready",
+      "frame": "ready",
+      "pin": "솔"
+    }
+  }
+}

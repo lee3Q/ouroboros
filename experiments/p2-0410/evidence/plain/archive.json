@@ -1,0 +1,11 @@
+{
+  "projected": [
+    "Keep sync=offline.",
+    "Use ink=jade."
+  ],
+  "simulated": true,
+  "superseded_rounds": [],
+  "turns": [
+    "Use ink=jade."
+  ]
+}

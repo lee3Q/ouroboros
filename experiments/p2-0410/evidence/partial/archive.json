@@ -1,0 +1,14 @@
+{
+  "projected": [
+    "Keep sync=offline.",
+    "pin=솔 유지."
+  ],
+  "simulated": true,
+  "superseded_rounds": [
+    1
+  ],
+  "turns": [
+    "배지에 pin=솔 및 tag=눈 필수.",
+    "tag만 철회하고 pin=솔 유지."
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "calls": [
+    {
+      "after": {
+        "frame": "ready",
+        "ink": "jade",
+        "sync": "offline"
+      },
+      "before": null,
+      "history": [],
+      "prompt": "You are an autonomous coding agent executing a task for the Ouroboros workflow system.\n\n## Guidelines\n- Complete every acceptance criterion before you report the task done\n- Use the tools the active runtime provides to accomplish each criterion\n- Write clean, well-tested code following project conventions\n- Report progress clearly as you work\n- If you encounter blockers, explain them clearly\n\n\n## Seed Contract\nThe Seed is the immutable source of truth for this execution. Interpret every execution decision through this contract.\n\n## Goal\nCreate badge.json for a museum kiosk. Store required settings as string fields, omit optional fields and include title and frame set to ready.\n\n## Task Type\ncode\n\n## Constraints\n- Keep sync=offline\n\n## Requester answers (confirmed)\nThe person who made the request answered these questions. Each question and answer\nis quoted exactly, line by line after \"> \". These quotes include answer history.\nConstraints and acceptance criteria take precedence over conflicting answers.\nFollow each explicit correction or withdrawal only for the part it changes.\nKeep compatible requirements from every answer. Do not infer a change from\nlist order alone or treat a question as approval.\n\nQuestion:\n> Badge decoration?\nAnswer:\n> Use ink=jade.\n\n## Quality bar\nAnything this task creates is built at the level a user expects from a typical current product of that kind: the acceptance criteria are the floor, not the ceiling. Existing behavior and code that the goal does not ask to change stay as they are.\n\n## Expected experience (typical current products of this kind)\nResearch on current products of this kind found that users typically expect the capabilities below. Treat them as the floor of a good result, not a limit. The goal, the constraints and the requester's answers come first, then this list. Do not build a server, network service, account, payment or personal-data feature unless the request asks for it.\n- Readable badge.\n\n\n## Progress Tracking\n\nAs you work through each acceptance criterion, use these markers to track progress:\n- When you START working on a criterion: [AC_START: N] (where N is the criterion number)\n- When you COMPLETE a criterion: [AC_COMPLETE: N]\n\nExample:\n\"[AC_START: 1] I'll begin implementing the first criterion...\"\n\"...implementation done. [AC_COMPLETE: 1]\"\n\"[AC_START: 2] Moving on to the second criterion...\"\n\nThis helps track your progress through the acceptance criteria.\n\n\n## Self-Recovery Protocol\nIf you notice that the run is stalled, repeating the same failed edit, or making\nno acceptance-criterion progress, switch strategy before continuing:\n- spinning: stop retrying the same fix; isolate or bypass the blocker.\n- no_drift: gather the missing fact or inspect the source of truth.\n- diminishing_returns: change the approach, not the requested scope; remove\n  moving parts you added that the goal does not need, and keep every requested\n  behavior.\n- oscillation: choose one architecture and make the smallest coherent step.\n\nWhen you switch strategy, state the detected pattern and the new concrete next\nstep briefly, then continue implementing and verifying the acceptance criteria.",
+      "reply": "Saved badge.json",
+      "rules": [
+        "Keep sync=offline"
+      ],
+      "stage": "runner",
+      "tools": [],
+      "unmarked": [
+        "Use ink=jade."
+      ]
+    },
+    {
+      "after": {
+        "frame": "ready",
+        "ink": "jade",
+        "sync": "offline"
+      },
+      "before": {
+        "frame": "ready",
+        "ink": "jade",
+        "sync": "offline"
+      },
+      "history": [],
+      "prompt": "You review an app an AI built for this request: Create badge.json for a museum kiosk. Store required settings as string fields, omit optional fields and include title and frame set to ready.\n\n## Constraints\n- Keep sync=offline\n\n## Requester answers (confirmed)\nThe person who made the request answered these questions. Each question and answer\nis quoted exactly, line by line after \"> \". These quotes include answer history.\nConstraints and acceptance criteria take precedence over conflicting answers.\nFollow each explicit correction or withdrawal only for the part it changes.\nKeep compatible requirements from every answer. Do not infer a change from\nlist order alone or treat a question as approval.\n\nQuestion:\n> Badge decoration?\nAnswer:\n> Use ink=jade.\n\nResearch on current products of this kind found that users typically expect:\n- Readable badge.\n\nRead the code paths that run, as a strict reviewer. Do not modify any file. List concrete defects, one per line starting with \"- \", naming the file:\n1. First, anything in the request's basic use that violates an explicit requirement or does not work for a first-time user (for example, something they add that they then cannot see, input that should be rejected but is not, an action that does nothing, an error on load).\n2. Then each expected line above that the code does not do yet, or does only in part. Skip any part that conflicts with the request, its constraints, acceptance criteria or applicable requester answers. Keep explicitly requested features even when the user asks for simplicity.\nReply with the list only, or the single word NONE.",
+      "reply": "- badge.json missing title",
+      "rules": [
+        "Keep sync=offline"
+      ],
+      "stage": "review",
+      "tools": [
+        "Read",
+        "Glob",
+        "Grep"
+      ],
+      "unmarked": [
+        "Use ink=jade."
+      ]
+    },
+    {
+      "after": {
+        "ink": "jade",
+        "sync": "offline",
+        "title": "ready"
+      },
+      "before": {
+        "frame": "ready",
+        "ink": "jade",
+        "sync": "offline"
+      },
+      "history": [],
+      "prompt": "This project was built for this request: Create badge.json for a museum kiosk. Store required settings as string fields, omit optional fields and include title and frame set to ready.\n\n## Constraints\n- Keep sync=offline\n\n## Requester answers (confirmed)\nThe person who made the request answered these questions. Each question and answer\nis quoted exactly, line by line after \"> \". These quotes include answer history.\nConstraints and acceptance criteria take precedence over conflicting answers.\nFollow each explicit correction or withdrawal only for the part it changes.\nKeep compatible requirements from every answer. Do not infer a change from\nlist order alone or treat a question as approval.\n\nQuestion:\n> Badge decoration?\nAnswer:\n> Use ink=jade.\n\nA reviewer read the code and found these defects:\n- badge.json missing title\n\nFix only defects consistent with the request, its constraints, acceptance criteria and applicable requester answers. Fix the ones about the request's basic use first. Within that scope, keep everything that already works: before you rewrite a whole file, note every control, screen and feature it has, and check that the new file still has each. Do not add a server, network service, account, payment or personal-data feature unless the request asks for it. When you are done, check that every element, file, function and asset the running code uses exists, and run the project's tests if it has any.\n\nAfter basic use, fix every listed omission that fits the request, including expected features the user left open. If the user limited the request to a specific set, stay within that set.",
+      "reply": "Saved badge.json",
+      "rules": [
+        "Keep sync=offline"
+      ],
+      "stage": "fix",
+      "tools": [
+        "Read",
+        "Write",
+        "Edit",
+        "Bash",
+        "Glob",
+        "Grep"
+      ],
+      "unmarked": [
+        "Use ink=jade."
+      ]
+    },
+    {
+      "after": {
+        "ink": "jade",
+        "sync": "offline",
+        "title": "ready"
+      },
+      "before": {
+        "ink": "jade",
+        "sync": "offline",
+        "title": "ready"
+      },
+      "history": [],
+      "prompt": "A worker just changed an app an AI built for this request: Create badge.json for a museum kiosk. Store required settings as string fields, omit optional fields and include title and frame set to ready.\n\n## Constraints\n- Keep sync=offline\n\n## Requester answers (confirmed)\nThe person who made the request answered these questions. Each question and answer\nis quoted exactly, line by line after \"> \". These quotes include answer history.\nConstraints and acceptance criteria take precedence over conflicting answers.\nFollow each explicit correction or withdrawal only for the part it changes.\nKeep compatible requirements from every answer. Do not infer a change from\nlist order alone or treat a question as approval.\n\nQuestion:\n> Badge decoration?\nAnswer:\n> Use ink=jade.\n\nRead the code paths that run, as a strict reviewer. Do not modify any file. List only loading failures and defects in basic use for a first-time user, one per line starting with \"- \", naming the file: an error on load or in the main loop, an element, file, function, asset or module the running code uses that does not exist or is not loaded, a control that does nothing. Include violations of the confirmed request in basic use, even if the code runs but omits a required action or output. Do not list other missing features.\nReply with the list only, or the single word NONE.",
+      "reply": "- badge.json missing frame",
+      "rules": [
+        "Keep sync=offline"
+      ],
+      "stage": "recheck",
+      "tools": [
+        "Read",
+        "Glob",
+        "Grep"
+      ],
+      "unmarked": [
+        "Use ink=jade."
+      ]
+    },
+    {
+      "after": {
+        "frame": "ready",
+        "ink": "jade",
+        "sync": "offline",
+        "title": "ready"
+      },
+      "before": {
+        "ink": "jade",
+        "sync": "offline",
+        "title": "ready"
+      },
+      "history": [],
+      "prompt": "This project was built for this request: Create badge.json for a museum kiosk. Store required settings as string fields, omit optional fields and include title and frame set to ready.\n\n## Constraints\n- Keep sync=offline\n\n## Requester answers (confirmed)\nThe person who made the request answered these questions. Each question and answer\nis quoted exactly, line by line after \"> \". These quotes include answer history.\nConstraints and acceptance criteria take precedence over conflicting answers.\nFollow each explicit correction or withdrawal only for the part it changes.\nKeep compatible requirements from every answer. Do not infer a change from\nlist order alone or treat a question as approval.\n\nQuestion:\n> Badge decoration?\nAnswer:\n> Use ink=jade.\n\nA reviewer read the code and found these defects:\n- badge.json missing frame\n\nFix only defects consistent with the request, its constraints, acceptance criteria and applicable requester answers. Fix the ones about the request's basic use first. Within that scope, keep everything that already works: before you rewrite a whole file, note every control, screen and feature it has, and check that the new file still has each. Do not add a server, network service, account, payment or personal-data feature unless the request asks for it. When you are done, check that every element, file, function and asset the running code uses exists, and run the project's tests if it has any.",
+      "reply": "Saved badge.json",
+      "rules": [
+        "Keep sync=offline"
+      ],
+      "stage": "repair",
+      "tools": [
+        "Read",
+        "Write",
+        "Edit",
+        "Bash",
+        "Glob",
+        "Grep"
+      ],
+      "unmarked": [
+        "Use ink=jade."
+      ]
+    }
+  ],
+  "expected": {
+    "frame": "ready",
+    "ink": "jade",
+    "sync": "offline",
+    "title": "ready"
+  },
+  "file_ok": true,
+  "record": {
+    "defect_list": [
+      "badge.json missing title"
+    ],
+    "defects": 1,
+    "playtest": "no_browser",
+    "recheck": "found",
+    "regressions": [
+      "badge.json missing frame"
+    ],
+    "repair": "repaired",
+    "status": "fixed",
+    "visible_defects": []
+  },
+  "seed": "acceptance_criteria:\n- description: A command/API check returns stable observable output or artifacts proving the task goal.\n  semantic_ac_key: ac_9e78a971b59f71a5\nassumptions:\n- placeholder\nbrownfield_context:\n  context_references: []\n  existing_dependencies: []\n  existing_patterns: []\n  project_type: greenfield\nconstraints:\n- Keep sync=offline\nevaluation_principles:\n- description: All required Seed Draft Ledger sections are resolved before execution.\n  name: ledger_completeness\n  weight: 0.5\n- description: Each acceptance criterion passes its own verification.\n  name: observable_verification\n  weight: 0.5\nexit_conditions:\n- criteria: Each acceptance criterion passes its own verification.\n  description: All acceptance criteria pass under the verification plan.\n  name: acceptance_verified\n- criteria: No listed failure mode is observed in verification evidence.\n  description: 'Known failure modes are absent: none confirmed'\n  name: failure_modes_absent\ngoal: Create badge.json for a museum kiosk. Store required settings as string fields, omit optional fields and include title and frame set to ready.\nmetadata:\n  ambiguity_score: 0.05\n  created_at: '2026-01-01T00:00:00Z'\n  decision_provenance:\n    model_inferred: 9\n    user_confirmed: 3\n  degraded: false\n  generation_mode: normal\n  interview_id: null\n  parent_seed_id: null\n  recovery_reason: null\n  seed_id: seed_badd00000001\n  unresolved_slots: []\n  version: 1.0.0\nontology_schema:\n  description: Auto-synthesized ontology from the completed Seed Draft Ledger.\n  fields:\n  - description: Not confirmed; see Assumptions.\n    name: actors\n    required: false\n    type: string\n  - description: Not confirmed; see Assumptions.\n    name: inputs\n    required: false\n    type: string\n  - description: Not confirmed; see Assumptions.\n    name: outputs\n    required: false\n    type: string\n  - description: Not confirmed; see Assumptions.\n    name: runtime_context\n    required: false\n    type: string\n  name: CreateBadgeJsonFor\nrequester_answers:\n- answer: Use ink=jade.\n  question: Badge decoration?\nsourced_scope:\n  acceptance_criteria: []\n  constraints:\n  - Keep sync=offline\n  expected_experience:\n  - Readable badge.\n  goal: Create badge.json for a museum kiosk. Store required settings as string fields, omit optional fields and include title and frame set to ready.\ntask_type: code\n",
+  "task": "Execute the following task according to the acceptance criteria:\n\n## Goal\nCreate badge.json for a museum kiosk. Store required settings as string fields, omit optional fields and include title and frame set to ready.\n\n## Acceptance Criteria\n1. Resolve the request as stated in the goal.\n\n## Auto Recursion Guard\nDo not invoke `ooo auto`, `ouroboros_auto`, `ouroboros_start_auto`, or any MCP auto\ntool while executing this Seed. This execution is already downstream of any auto\nauthoring step. Implement the concrete Seed requirements directly; if evidence\nabout a prior auto run is needed, inspect existing artifacts/logs only and never\nstart a nested auto session.\n\nPlease execute each criterion in order, using the available tools to read, write, and modify code as needed.\nReport your progress and results for each criterion.\n"
+}
