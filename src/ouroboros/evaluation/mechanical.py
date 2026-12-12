@@ -267,6 +267,14 @@ def parse_coverage_from_output(output: str) -> float | None:
     # Detect Jest's aggregate and Node's spec/TAP-prefixed coverage rows
     # without interpreting their values as supported measurements.
     jest_coverage = r"[ \t]*(?:[ℹ#][ \t]*)?All[ \t]+files[ \t]*\|"
+    # coverage.py --format=markdown bolds the aggregate label and counts.
+    # Refuse this unsupported table even beside a readable plain-text TOTAL.
+    markdown_count = r"[ \t]*\*\*\d+\*\*[ \t]*\|"
+    markdown_total = (
+        r"[ \t]*\|[ \t]*\*\*TOTAL\*\*[ \t]*\|"
+        rf"(?:{markdown_count}{markdown_count}){{1,2}}"  # optional branch counts
+        r"[ \t]*\*\*\d+(?:\.\d+)?%\*\*[ \t]*\|"
+    )
     # Tarpaulin reports a percentage before its line-count summary. It is
     # not a supported dialect and must not be masked by a separate TOTAL.
     tarpaulin_coverage = (
@@ -305,6 +313,7 @@ def parse_coverage_from_output(output: str) -> float | None:
             return None
         if (
             re.match(jest_coverage, uncolored, re.IGNORECASE)
+            or re.match(markdown_total, uncolored)
             or re.match(tarpaulin_coverage, uncolored, re.IGNORECASE)
             or re.fullmatch(bare_coverage, uncolored)
             or re.fullmatch(lcov, uncolored)
@@ -364,6 +373,7 @@ def parse_coverage_from_output(output: str) -> float | None:
             or re.match(candidate_pattern, line, re.IGNORECASE)
             or re.match(go_coverage, line, re.IGNORECASE)
             or re.match(jest_coverage, line, re.IGNORECASE)
+            or re.match(markdown_total, line)
             or re.match(tarpaulin_coverage, line, re.IGNORECASE)
             or re.fullmatch(bare_coverage, line)
             or re.fullmatch(lcov, line)
