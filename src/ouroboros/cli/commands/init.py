@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Annotated
 
 import click
-from rich.prompt import Confirm, Prompt
+from rich.prompt import Confirm, InvalidResponse, Prompt
 import structlog
 import typer
 import yaml
@@ -356,6 +356,29 @@ class _InterviewEffort:
     decisions: int = 0
     input_chars: int = 0
     questions: int = 0
+    retries: int = 0
+
+    def confirm(self, prompt: str, *, default: bool) -> bool:
+        # Rich repeats invalid controls inside ask(). Count each extra display
+        # without treating the rejected input as a decision or changing validation.
+        class InterviewConfirm(Confirm):
+            def on_validate_error(inner, value: str, error: InvalidResponse) -> None:
+                self.retries += 1
+                super().on_validate_error(value, error)
+
+        answer = InterviewConfirm.ask(prompt, default=default)
+        self.decisions += 1
+        return answer
+
+    def select(self, prompt: str, *, choices: list[str], default: str) -> str:
+        class InterviewPrompt(Prompt):
+            def on_validate_error(inner, value: str, error: InvalidResponse) -> None:
+                self.retries += 1
+                super().on_validate_error(value, error)
+
+        choice = InterviewPrompt.ask(prompt, choices=choices, default=default)
+        self.decisions += 1
+        return choice
 
 
 async def _run_interview_loop(
@@ -407,8 +430,7 @@ async def _run_interview_loop(
 
         if question_result.is_err:
             print_error(f"Failed to generate question: {question_result.error.message}")
-            should_retry = Confirm.ask("Retry?", default=True)
-            effort.decisions += 1
+            should_retry = effort.confirm("Retry?", default=True)
             if not should_retry:
                 state.status = InterviewStatus.ABORTED
                 state.mark_updated()
@@ -501,18 +523,17 @@ async def _run_interview_loop(
                 score,
                 is_brownfield=state.is_brownfield,
             ):
-                seed_approved = Confirm.ask(
+                seed_approved = effort.confirm(
                     "[bold cyan]Ambiguity is low enough — proceed to Seed generation?[/]",
                     default=True,
                 )
                 approved_score = score if seed_approved else None
                 should_continue = not seed_approved
             else:
-                should_continue = Confirm.ask(
+                should_continue = effort.confirm(
                     "Continue with more questions?",
                     default=True,
                 )
-            effort.decisions += 1
             if not should_continue:
                 complete_result = await engine.complete_interview(state)
                 if complete_result.is_ok:
@@ -671,13 +692,10 @@ async def _run_interview(
             # being asked the same thing again would make that answer mean
             # nothing, and a decline at the second prompt would contradict the
             # action the first one named.
-            should_generate_seed = outcome.seed_generation_approved
-            if not should_generate_seed:
-                should_generate_seed = Confirm.ask(
-                    "[bold cyan]Proceed to generate Seed specification?[/]",
-                    default=True,
-                )
-                effort.decisions += 1
+            should_generate_seed = outcome.seed_generation_approved or effort.confirm(
+                "[bold cyan]Proceed to generate Seed specification?[/]",
+                default=True,
+            )
 
             if not should_generate_seed:
                 console.print(
@@ -743,7 +761,7 @@ async def _run_interview(
                         state.interview_id,
                         decisions=effort.decisions,
                         input_chars=effort.input_chars,
-                        visible_turns=effort.questions + effort.decisions,
+                        visible_turns=effort.questions + effort.decisions + effort.retries,
                     ),
                     event_store,
                 )
@@ -872,14 +890,13 @@ async def _generate_seed_from_interview(
         console.print("  [cyan]3[/] - Cancel")
         console.print()
 
-        choice = Prompt.ask(
+        effort = effort or _InterviewEffort()
+        choice = effort.select(
             "[yellow]Select option[/]",
             choices=["1", "2", "3"],
             default="1",
         )
 
-        if effort is not None:
-            effort.decisions += 1
         if choice == "1":
             # Reopening bypasses record_response's reopen contract, so the
             # snapshot persisted above must be invalidated here: an in-progress
