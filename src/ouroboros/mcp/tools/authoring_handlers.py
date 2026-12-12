@@ -2014,12 +2014,7 @@ class InterviewHandler:
                 )
             )
 
-        # Validate caller-supplied ``interview_id`` strictly to keep the
-        # MCP contract narrow.  The id must match the server's own
-        # ``interview_<16 hex>`` format (matching ``uuid4().hex[:16]``)
-        # and must not collide with an existing on-disk interview file —
-        # this prevents cross-client spoofing/hijacking and accidental
-        # reuse of an active session.  Q00/ouroboros#723 review.
+        # Enforce server ID format and reject collisions to prevent session hijacking (#723).
         if suggested_interview_id is not None:
             if action != "start":
                 return Result.err(
@@ -2046,12 +2041,20 @@ class InterviewHandler:
 
         if action == "calibrate":
             return await handle_interview_calibration_turn(
-                self,
-                calibration_input.strip(),
-                session_id=session_id,
+                self, calibration_input.strip(), session_id=session_id
             )
 
-        # --- Subagent dispatch: gate on runtime + opencode_mode ---
+        # Bind both dispatch paths at creation. Legacy relative paths have no known base.
+        if action == "start" and arguments.get("cwd"):
+            try:
+                root = Path(arguments["cwd"]).expanduser()
+                if root.is_dir():
+                    arguments["cwd"] = str(root.resolve(strict=True))
+            except (OSError, RuntimeError, TypeError, ValueError):
+                return Result.err(
+                    MCPToolError("Cannot resolve interview cwd", tool_name="ouroboros_interview")
+                )
+
         if should_dispatch_via_plugin(self.agent_runtime_backend, self.opencode_mode):
             return await self._handle_plugin_dispatch(
                 arguments,
@@ -2063,7 +2066,6 @@ class InterviewHandler:
                 suggested_interview_id=suggested_interview_id,
             )
 
-        # Fall-through: real in-process interview engine (subprocess / non-opencode runtimes).
         if action == "start":
             return await self._handle_start(
                 arguments,
