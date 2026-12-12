@@ -257,6 +257,18 @@ def validate_ac_success_contract_values(
         )
 
 
+class AnswerDecision(BaseModel, frozen=True):
+    """Authority is local to a ledger section and key. Revision counts replies there."""
+
+    section: str
+    key: str
+    revision: int = Field(ge=1)
+    round_number: int | None = Field(default=None, ge=0)
+    status: Literal[
+        "confirmed", "weak", "blocked", "conflicting", "missing", "defaulted", "inferred"
+    ]
+
+
 class RequesterAnswer(BaseModel, frozen=True):
     """A question the requester answered, quoted verbatim.
 
@@ -267,6 +279,8 @@ class RequesterAnswer(BaseModel, frozen=True):
 
     question: str
     answer: str = Field(..., min_length=1)
+    # Empty for opening answers and older Seeds with no ledger authority data.
+    decisions: tuple[AnswerDecision, ...] = ()
 
 
 class RepoFact(BaseModel, frozen=True):
@@ -979,7 +993,7 @@ class Seed(BaseModel, frozen=True):
         default_factory=tuple,
         description=(
             "Questions the requester answered, with the answer quoted verbatim; "
-            "confirmed facts the worker must follow"
+            "ledger decisions distinguish current confirmations from history when available"
         ),
     )
     repo_facts: tuple[RepoFact, ...] = Field(
@@ -1198,6 +1212,12 @@ class Seed(BaseModel, frozen=True):
         if not self.material_evidence_refs:
             excluded.add("material_evidence_refs")
         exclude: dict[str, Any] = dict.fromkeys(excluded, True)
+        if self.requester_answers:
+            exclude["requester_answers"] = {
+                i: {"decisions"}
+                for i, item in enumerate(self.requester_answers)
+                if not item.decisions
+            }
         if self.sourced_scope is None:
             exclude["sourced_scope"] = True
         else:

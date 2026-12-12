@@ -395,6 +395,7 @@ def requester_answer(
                 confidence=0.83,
                 status=LedgerStatus.CONFIRMED,
                 rationale="The requester answered this interview question.",
+                requester_round=round_number,
                 evidence=[f"requester answer, interview round {round_number}"],
                 provenance=DecisionProvenance.USER_CONFIRMED,
                 question=question,

@@ -250,6 +250,8 @@ class LedgerEntry:
     # reaches the worker as a labelled assumption (``Seed.sourced_scope``) and
     # its question is no longer open. Omitted from ``to_dict`` when False.
     refined: bool = False
+    # Shared by the section copies of one requester reply. Older ledgers lack it.
+    requester_round: int | None = None
 
     def __post_init__(self) -> None:
         self.source = LedgerSource(str(self.source))
@@ -305,6 +307,8 @@ class LedgerEntry:
             data.pop("question", None)
         if not self.requester_unanswered:
             data.pop("requester_unanswered", None)
+        if self.requester_round is None:
+            data.pop("requester_round", None)
         if not self.refined:
             data.pop("refined", None)
         return data
@@ -353,6 +357,9 @@ class LedgerEntry:
         if confidence < 0.0 or confidence > 1.0:
             msg = "ledger entry confidence must be between 0 and 1"
             raise ValueError(msg)
+        turn = data.get("requester_round")
+        if turn is not None and (type(turn) is not int or turn < 0):
+            raise ValueError("invalid requester round")
         provenance = data.get("provenance")
         if provenance is not None:
             try:
