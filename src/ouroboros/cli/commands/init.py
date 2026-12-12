@@ -59,6 +59,7 @@ from ouroboros.events.hitl import (
 )
 from ouroboros.events.interview import (
     interview_completed,
+    interview_first_seed_saved,
     interview_response_recorded,
     interview_started,
 )
@@ -348,6 +349,15 @@ class InterviewLoopOutcome:
     approved_score: AmbiguityScore | None = None
 
 
+@dataclass(slots=True)
+class _InterviewEffort:
+    """Count CLI prompt submissions before validation, including retries."""
+
+    decisions: int = 0
+    input_chars: int = 0
+    questions: int = 0
+
+
 async def _run_interview_loop(
     engine: InterviewEngine,
     state: InterviewState,
@@ -355,6 +365,7 @@ async def _run_interview_loop(
     event_store=None,
     disabled_event_stores: set[int] | None = None,
     scorer: AmbiguityScorer | None = None,
+    effort: _InterviewEffort | None = None,
 ) -> InterviewLoopOutcome:
     """Run the interview question loop until completion or user exit.
 
@@ -383,6 +394,7 @@ async def _run_interview_loop(
         ``InterviewLoopOutcome``: the updated state, whether the user approved
         Seed generation at the score-aware prompt, and the score they approved.
     """
+    effort = effort or _InterviewEffort()
     seed_approved = False
     approved_score: AmbiguityScore | None = None
     while not state.is_complete:
@@ -396,6 +408,7 @@ async def _run_interview_loop(
         if question_result.is_err:
             print_error(f"Failed to generate question: {question_result.error.message}")
             should_retry = Confirm.ask("Retry?", default=True)
+            effort.decisions += 1
             if not should_retry:
                 state.status = InterviewStatus.ABORTED
                 state.mark_updated()
@@ -420,6 +433,8 @@ async def _run_interview_loop(
 
         # Get user response (multiline-safe for paste)
         response = await multiline_prompt_async("Your response")
+        effort.questions += 1
+        effort.input_chars += len(response)
 
         if not response.strip():
             print_error("Response cannot be empty. Please try again.")
@@ -497,6 +512,7 @@ async def _run_interview_loop(
                     "Continue with more questions?",
                     default=True,
                 )
+            effort.decisions += 1
             if not should_continue:
                 complete_result = await engine.complete_interview(state)
                 if complete_result.is_ok:
@@ -604,7 +620,8 @@ async def _run_interview(
     console.print("[muted]No round limit - you decide when to stop[/]")
     console.print()
 
-    # Run initial interview loop
+    # This counter spans in-process continuations. A resume lacks the prior prompts.
+    effort = _InterviewEffort()
     event_store = await _get_init_event_store()
     disabled_event_stores: set[int] = set()
     if not resume_id and event_store is not None:
@@ -625,6 +642,7 @@ async def _run_interview(
             event_store=loop_event_store,
             disabled_event_stores=disabled_event_stores,
             scorer=loop_scorer,
+            effort=effort,
         )
         state = outcome.state
 
@@ -653,10 +671,13 @@ async def _run_interview(
             # being asked the same thing again would make that answer mean
             # nothing, and a decline at the second prompt would contradict the
             # action the first one named.
-            should_generate_seed = outcome.seed_generation_approved or Confirm.ask(
-                "[bold cyan]Proceed to generate Seed specification?[/]",
-                default=True,
-            )
+            should_generate_seed = outcome.seed_generation_approved
+            if not should_generate_seed:
+                should_generate_seed = Confirm.ask(
+                    "[bold cyan]Proceed to generate Seed specification?[/]",
+                    default=True,
+                )
+                effort.decisions += 1
 
             if not should_generate_seed:
                 console.print(
@@ -672,6 +693,7 @@ async def _run_interview(
                 llm_backend,
                 engine=engine,
                 approved_score=outcome.approved_score,
+                effort=effort,
                 event_store=(
                     None
                     if event_store is None or id(event_store) in disabled_event_stores
@@ -703,6 +725,7 @@ async def _run_interview(
                     event_store=loop_event_store,
                     disabled_event_stores=disabled_event_stores,
                     scorer=loop_scorer,
+                    effort=effort,
                 )
                 state = outcome.state
                 continue
@@ -710,7 +733,20 @@ async def _run_interview(
             if result == SeedGenerationResult.CANCELLED:
                 return
 
-            # Success - proceed to workflow
+            if (
+                not resume_id
+                and event_store is not None
+                and id(event_store) not in disabled_event_stores
+            ):
+                await record_interview_event(
+                    interview_first_seed_saved(
+                        state.interview_id,
+                        decisions=effort.decisions,
+                        input_chars=effort.input_chars,
+                        visible_turns=effort.questions + effort.decisions,
+                    ),
+                    event_store,
+                )
             break
 
         # Ask if user wants to start workflow
@@ -743,6 +779,7 @@ async def _generate_seed_from_interview(
     engine: InterviewEngine,
     approved_score: AmbiguityScore | None = None,
     event_store: "EventStore | None" = None,
+    effort: _InterviewEffort | None = None,
 ) -> tuple[Path | None, SeedGenerationResult]:
     """Generate Seed from completed interview.
 
@@ -841,6 +878,8 @@ async def _generate_seed_from_interview(
             default="1",
         )
 
+        if effort is not None:
+            effort.decisions += 1
         if choice == "1":
             # Reopening bypasses record_response's reopen contract, so the
             # snapshot persisted above must be invalidated here: an in-progress

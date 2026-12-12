@@ -120,6 +120,22 @@ def interview_completed(
     )
 
 
+def interview_first_seed_saved(
+    interview_id: str, *, decisions: int, input_chars: int, visible_turns: int
+) -> BaseEvent:
+    """Numbers only, from a fresh CLI interview through its first successful Seed save.
+
+    Input counts free-text Unicode code points (including paste). Each confirmation
+    or menu selection is one decision and one visible turn.
+    """
+    return BaseEvent(
+        type="interview.first_seed_saved",
+        aggregate_type="interview",
+        aggregate_id=interview_id,
+        data={"decisions": decisions, "input_chars": input_chars, "visible_turns": visible_turns},
+    )
+
+
 def interview_seed_forced(
     interview_id: str,
     *,
