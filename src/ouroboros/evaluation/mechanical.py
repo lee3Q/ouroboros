@@ -233,7 +233,12 @@ def parse_coverage_from_output(output: str) -> float | None:
     Returns:
         Coverage as float (0.0-1.0) or None if not found
     """
-    # Look for "TOTAL ... XX%" pattern
+    percent = _coverage_percent(output)
+    return float(percent) / 100.0 if percent is not None else None
+
+
+def _coverage_percent(output: str) -> Decimal | None:
+    """Keep the reported percentage exact until Stage 1 decides the threshold."""
     import re
     import unicodedata
 
@@ -519,7 +524,7 @@ def parse_coverage_from_output(output: str) -> float | None:
     (value,) = values
     if value > 100:
         return None
-    return float(value) / 100.0
+    return value
 
 
 class MechanicalVerifier:
@@ -561,6 +566,7 @@ class MechanicalVerifier:
         events: list[BaseEvent] = []
         check_results: list[CheckResult] = []
         coverage_score: float | None = None
+        coverage_percent: str | None = None
 
         # Emit start event
         events.append(
@@ -578,12 +584,24 @@ class MechanicalVerifier:
             # Track coverage if it was a coverage check
             if check_type == CheckType.COVERAGE and result.passed:
                 coverage_score = result.details.get("coverage_score")
+                coverage_percent = result.details.get("coverage_percent")
 
         # Determine overall pass/fail
         all_passed = all(c.passed for c in check_results)
 
         # Verify coverage threshold if coverage was checked
-        if coverage_score is not None and coverage_score < self.config.coverage_threshold:
+        # Scale the configured float's decimal spelling, never the potentially
+        # very long measurement. The public score can round up to the threshold.
+        threshold = self.config.coverage_threshold
+        below_threshold = (
+            Decimal(coverage_percent) < Decimal(str(threshold)) * 100
+            if coverage_percent is not None
+            else coverage_score is not None and coverage_score < threshold
+        )
+        if coverage_score is not None and below_threshold:
+            display = f"{coverage_score:.1%}"
+            if coverage_percent is not None and display == f"{threshold:.1%}":
+                display = f"{coverage_percent}%"
             # Find and update coverage check to failed
             updated_results = []
             for cr in check_results:
@@ -592,7 +610,7 @@ class MechanicalVerifier:
                         CheckResult(
                             check_type=CheckType.COVERAGE,
                             passed=False,
-                            message=f"Coverage {coverage_score:.1%} below threshold {self.config.coverage_threshold:.1%}",
+                            message=f"Coverage {display} below threshold {threshold:.1%}",
                             details=cr.details,
                             executed=cr.executed,
                         )
@@ -687,15 +705,13 @@ class MechanicalVerifier:
 
         # Extract coverage if this was a coverage check
         if check_type == CheckType.COVERAGE and passed:
-            coverage = parse_coverage_from_output(cmd_result.stdout)
+            coverage = _coverage_percent(cmd_result.stdout)
             # Do not let a trusted-looking stdout row mask a conflicting or
             # unreadable coverage report emitted on stderr. A stderr-only row
             # does not become new positive evidence through this cross-check.
             # A blank line prevents a table on stdout from owning a stderr row.
             if coverage is not None and cmd_result.stderr:
-                combined = parse_coverage_from_output(
-                    cmd_result.stdout + "\n\n" + cmd_result.stderr
-                )
+                combined = _coverage_percent(cmd_result.stdout + "\n\n" + cmd_result.stderr)
                 if combined != coverage:
                     coverage = None
             if coverage is None and self.config.coverage_threshold != 0.0:
@@ -714,7 +730,8 @@ class MechanicalVerifier:
                     executed=False,
                 )
             if coverage is not None:
-                details["coverage_score"] = coverage
+                details["coverage_score"] = float(coverage) / 100.0
+                details["coverage_percent"] = str(coverage)
 
         message = (
             f"Check {check_type.value} passed"
