@@ -958,14 +958,17 @@ def play(
 
         counter = _FrameCounter(cdp)
         rates: list[tuple[int, dict[str, Any], float]] = []
+        first_miss: dict[str, int] = {}
+        terminal: list[str] = []
         started = time.monotonic()
         for number, step in enumerate(script.steps, 1):
             if time.monotonic() - started > MAX_PLAY_SECONDS:
-                report.notes.append(
+                terminal.append(
                     f"the play stopped before step {number} of {len(script.steps)}:"
                     f" its {MAX_PLAY_SECONDS:.0f} s ran out because the page answered slowly"
                 )
                 break
+            note_count = len(report.notes)
             try:
                 if number == 1:
                     counter.read()  # starts counting
@@ -981,16 +984,30 @@ def play(
                     rates.append((number, step, frames / (time.monotonic() - began)))
             except Exception as exc:
                 if stop.is_set():  # the killed browser fails whatever call was waiting
-                    report.notes.append(STOPPED_NOTE)
+                    terminal.append(STOPPED_NOTE)
                     break
                 if not isinstance(exc, TimeoutError):
                     raise
-                report.notes.append(
+                terminal.append(
                     f"the page stopped answering at step {number} ({_describe(step)})"
                 )
                 break
+            finally:
+                # A missed field can be recorded just before insertText times out.
+                if len(report.notes) > note_count:
+                    kind = next(iter(step))
+                    first_miss.setdefault(kind, note_count)
         report.errors = _errors(pipe_.events)
-        report.notes = [*pipe_.dialogs, *report.notes, *frame_notes(rates, empty_fps)][:MAX_NOTES]
+        # Reserve space for each kind of missed input and the bounded end diagnostics.
+        # Fill remaining slots in the original order, including dialogs and layout.
+        end = [*terminal, *frame_notes(rates, empty_fps)]
+        notes = [*pipe_.dialogs, *report.notes]
+        keep = {len(pipe_.dialogs) + i for i in first_miss.values()}
+        for i in range(len(notes)):
+            if len(keep) + len(end) >= MAX_NOTES:
+                break
+            keep.add(i)
+        report.notes = [notes[i] for i in sorted(keep)] + end
     finally:
         finished.set()
         if pipe is not None:
