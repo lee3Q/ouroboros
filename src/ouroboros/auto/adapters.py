@@ -971,7 +971,10 @@ def save_seed(seed: Seed, *, seeds_dir: Path | None = None) -> str:
     _require_path_inside_directory(path, directory)
     if not write_owner_only(
         path,
-        yaml.dump(seed.to_dict(), default_flow_style=False, allow_unicode=True, sort_keys=False),
+        # Escape Unicode line breaks: YAML folds a literal NEL into a space.
+        yaml.safe_dump(
+            seed.to_dict(), default_flow_style=False, allow_unicode=False, sort_keys=False
+        ),
     ):
         # Reported like every other migrated artifact writer: the
         # file exists but the directory flush was unconfirmed, so a crash may
