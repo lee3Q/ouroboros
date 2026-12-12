@@ -39,7 +39,49 @@ def is_evaluable_run_result(result: MCPToolResult) -> bool:
     """Return whether a terminal run produced evidence formal evaluation can judge."""
 
     status = result.meta.get("status")
-    return status in {"completed", "failed"} and bool(result.text_content.strip())
+    if status not in ("completed", "failed") or not result.text_content.strip():
+        return False
+    # Completion is optional. A failed AC can still supply useful evidence.
+    if "completion_pass" not in result.meta:
+        return True
+    review = result.meta["completion_pass"]
+    if not isinstance(review, dict):
+        return False
+    if review.get("playtest", "no_browser") not in ("no_browser", "not_planned", "clean", "found"):
+        return False
+    if review.get("final_regressions", []) != [] or "put_back" in review:
+        return False
+
+    if review.get("status") == "clean":
+        return (
+            review.get("defects", 0) == 0
+            and review.get("defect_list", []) == []
+            and review.get("visible_defects", []) == []
+            and review.get("playtest") != "found"
+            and not any(
+                key in review
+                for key in ("recheck", "regressions", "repair", "replay_2", "final_recheck")
+            )
+        )
+    if review.get("status") != "fixed" or review.get("recheck") not in ("clean", "found"):
+        return False
+    if review.get("replay_2", "clean") not in ("clean", "found"):
+        return False
+
+    # A repair supersedes earlier findings only after review of the retained files.
+    if "repair" in review:
+        return (
+            review["repair"] == "repaired"
+            and review.get("replay_3", "played") == "played"
+            and review.get("final_recheck") == "clean"
+        )
+    return (
+        review["recheck"] == "clean"
+        and review.get("regressions", []) == []
+        and review.get("replay_2", "clean") == "clean"
+        and review.get("replay_2_defects", []) == []
+        and review.get("final_recheck", "clean") == "clean"
+    )
 
 
 def result_evaluation_working_dir(result: MCPToolResult, fallback: Path) -> Path:
