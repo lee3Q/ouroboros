@@ -117,15 +117,19 @@ def put_back(working_dir: Path, version: AppVersion) -> int:
             _write(working_dir, rel, data, mode)
             written.append(rel)
     except OSError:
+        # Remove additions first. Restoring an overwritten file needs a spare inode
+        # for save_in's temporary file.
         for rel in reversed(written):
-            with contextlib.suppress(OSError):
-                if rel in now.files:
-                    _write(working_dir, rel, *now.files[rel])
-                else:
+            if rel not in now.files:
+                with contextlib.suppress(OSError):
                     _remove(working_dir, rel, os.unlink)
         for rel in made_dirs:  # deepest first; one that is not empty stays
             with contextlib.suppress(OSError):
                 _remove(working_dir, rel, os.rmdir)
+        for rel in reversed(written):
+            if rel in now.files:
+                with contextlib.suppress(OSError):
+                    _write(working_dir, rel, *now.files[rel])
         raise
     return len(written)
 
