@@ -590,16 +590,20 @@ async def test_sparse_goal_reaches_seed_via_interview_fill(tmp_path: Path) -> No
     # ``source`` field or drop these keys entirely.
     final_ledger = SeedDraftLedger.from_dict(state.ledger)
     expected_answerer_entries = {
-        "actors": ("actors.single_local_user", LedgerSource.ASSUMPTION, "Single local user"),
+        "actors": (
+            "actors.single_local_user",
+            LedgerSource.ASSUMPTION,
+            "Use the participants the goal calls for.",
+        ),
         "inputs": (
             "inputs.explicit_arguments",
             LedgerSource.ASSUMPTION,
-            "Explicit command/API arguments derived from the task goal",
+            "Accept the requested inputs through the intended interface.",
         ),
         "outputs": (
             "outputs.stable_text_or_artifacts",
             LedgerSource.ASSUMPTION,
-            "Stable text output or generated artifacts suitable for verification",
+            "Make the result observable in the form the goal asks for.",
         ),
         "runtime_context": (
             "runtime.existing_project",

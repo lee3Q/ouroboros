@@ -2231,7 +2231,7 @@ async def test_interview_driver_steers_generic_questions_to_open_gaps(tmp_path) 
 
     assert result.status == "seed_ready"
     assert ledger.is_seed_ready()
-    assert any("single local user" in item.lower() for item in answers)
+    assert any("participants the goal calls for" in item.lower() for item in answers)
     assert any("non-goals" in item.lower() or "non-goal" in item.lower() for item in answers)
     assert any("runtime" in item.lower() for item in answers)
 
@@ -2259,7 +2259,7 @@ async def test_interview_driver_uses_gap_answers_when_generic_defaults_repeat(tm
     assert result.status == "seed_ready"
     assert ledger.open_gaps() == []
     assert sum(EXPECTED_LEVEL_POLICY in item for item in answers) == 1
-    assert any("single local user" in item.lower() for item in answers)
+    assert any("participants the goal calls for" in item.lower() for item in answers)
     assert any("non-goals" in item.lower() or "non-goal" in item.lower() for item in answers)
     assert any("runtime" in item.lower() for item in answers)
 
@@ -3230,7 +3230,7 @@ async def test_interview_driver_does_not_send_synthetic_gap_answer_to_specific_p
 
     assert result.status == "blocked"
     assert answers
-    assert "single local user" not in answers[0].lower()
+    assert "participants the goal calls for" not in answers[0].lower()
     assert "non-goals" not in answers[0].lower()
 
 
@@ -4060,7 +4060,7 @@ async def test_interview_driver_does_not_replace_specific_verification_answer_wi
     assert result.status == "blocked"
     assert answers
     assert "observable behavior" in answers[0].lower()
-    assert "single local user" not in answers[0].lower()
+    assert "participants the goal calls for" not in answers[0].lower()
 
 
 @pytest.mark.asyncio

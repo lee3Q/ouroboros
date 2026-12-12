@@ -262,7 +262,7 @@ class AutoAnswerer:
         elif QuestionIntent.PRODUCT_BEHAVIOR in intents:
             answer = self._product_behavior_answer(question)
         elif QuestionIntent.ACTOR_IO in intents:
-            answer = self._io_actor_answer(question)
+            answer = self._io_actor_answer(ledger)
         elif QuestionIntent.RUNTIME_CONTEXT in intents:
             answer = self._runtime_answer(question, context)
         else:
@@ -302,9 +302,8 @@ class AutoAnswerer:
                 blocker=blocker,
             )
         if section in {"actors", "inputs", "outputs"}:
-            gap_question = "Who are the actors, inputs, and outputs for this task?"
             return _maybe_apply_user_preference(
-                self._io_actor_answer(gap_question),
+                self._io_actor_answer(ledger),
                 (section,),
                 context,
             )
@@ -581,36 +580,38 @@ class AutoAnswerer:
         ]
         return AutoAnswer(value, answer_source, confidence, updates)
 
-    def _io_actor_answer(self, question: str) -> AutoAnswer:  # noqa: ARG002
-        value = "Assume a single local user operating through the requested interface; inputs and outputs should be explicit command/API arguments and stable returned text or artifacts."
+    def _io_actor_answer(self, ledger: SeedDraftLedger) -> AutoAnswer:
+        # The refiner sees each value independently. Leave the actor count and
+        # I/O format to the request. Keep the persisted keys so a requester
+        # correction still supersedes the same decision after an upgrade.
         updates = [
             (
                 "actors",
                 LedgerEntry(
                     key="actors.single_local_user",
-                    value="Single local user",
+                    value="Use the participants the goal calls for.",
                     source=LedgerSource.ASSUMPTION,
                     confidence=0.76,
                     status=LedgerStatus.DEFAULTED,
-                    rationale="No multi-user requirement was provided.",
+                    rationale="The goal determines who takes part.",
                 ),
             ),
             (
                 "inputs",
                 LedgerEntry(
                     key="inputs.explicit_arguments",
-                    value="Explicit command/API arguments derived from the task goal",
+                    value="Accept the requested inputs through the intended interface.",
                     source=LedgerSource.ASSUMPTION,
                     confidence=0.74,
                     status=LedgerStatus.DEFAULTED,
-                    rationale="Auto mode needs concrete IO to generate testable Seeds.",
+                    rationale="The requested interface determines the form of input.",
                 ),
             ),
             (
                 "outputs",
                 LedgerEntry(
                     key="outputs.stable_text_or_artifacts",
-                    value="Stable text output or generated artifacts suitable for verification",
+                    value="Make the result observable in the form the goal asks for.",
                     source=LedgerSource.ASSUMPTION,
                     confidence=0.74,
                     status=LedgerStatus.DEFAULTED,
@@ -618,6 +619,20 @@ class AutoAnswerer:
                 ),
             ),
         ]
+        # The driver freezes earlier values by key. On resume, keep a saved
+        # template as the draft too, or mark_refined would mistake the old
+        # wording for a new model answer and expose it to the worker.
+        for section, entry in updates:
+            history = ledger.sections.get(section)
+            if history is None:
+                continue
+            for prior in reversed(history.entries):
+                if prior.key != entry.key or prior.status != LedgerStatus.DEFAULTED:
+                    continue
+                if prior.source == LedgerSource.ASSUMPTION and not prior.refined:
+                    entry.value = prior.value
+                break
+        value = " ".join(entry.value for _, entry in updates)
         return AutoAnswer(value, AutoAnswerSource.ASSUMPTION, 0.76, updates, assumptions=[value])
 
     def _product_behavior_answer(self, question: str) -> AutoAnswer:
