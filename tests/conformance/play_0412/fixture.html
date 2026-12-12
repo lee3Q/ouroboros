@@ -1,0 +1,55 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<link rel="icon" href="data:,">
+<form><input placeholder="Task title"><button type="button">Save</button></form>
+<canvas width="500" height="120" style="position:absolute;left:0;top:100px"></canvas>
+<script>
+const mode = "MODE", field = document.querySelector("input");
+const ctx = document.querySelector("canvas").getContext("2d");
+let receipt = sessionStorage.receipt || "", frames = 0, done = false;
+const resumed = !!receipt;
+function draw() {
+  ctx.fillStyle = "white";
+  ctx.fillRect(0, 0, 500, 120);
+  // Encode actual submitted text, rAF ticks, document generation and finish in PNG pixels.
+  const bytes = [...receipt.padEnd(12, " ")].map(c => c.charCodeAt(0));
+  bytes.push(frames >> 8, frames & 255, +resumed, +done);
+  bytes.forEach((v, i) => {
+    ctx.fillStyle = "rgb(" + v + ",60,100)";
+    ctx.fillRect(i * 20, 0, 20, 20);
+  });
+  ctx.fillStyle = "black";
+  ctx.font = "18px monospace";
+  ctx.fillText([receipt || "pending", frames, done ? "FINISH" : "running"].join(" / "), 5, 60);
+  ctx.fillRect(frames % 450, 80, 40, 15);
+}
+function busy(ms) {
+  const end = performance.now() + ms;
+  while (performance.now() < end) {}
+}
+function tick() {
+  frames++;
+  draw();
+  if (receipt && mode === "slow" && !done) busy(215);
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+document.querySelector("form").onsubmit = e => {
+  e.preventDefault();
+  if (!e.isTrusted || !/^[a-f0-9]{12}$/.test(field.value)) return;
+  sessionStorage.receipt = receipt = field.value;
+  draw();
+};
+document.querySelector("button").onclick = e => {
+  if (!receipt || !e.isTrusted) return;
+  if (mode === "missing") setTimeout(() => location.reload(), 350);
+  if (mode === "timeout" || mode === "edge" || mode === "crowded") busy(3200);
+};
+document.addEventListener("keydown", e => {
+  if (e.isTrusted && e.key === "ArrowRight" && receipt && frames) {
+    done = true;
+    draw();
+  }
+});
+</script>

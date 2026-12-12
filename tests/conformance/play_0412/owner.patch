@@ -1,0 +1,28 @@
+--- a/src/ouroboros/orchestrator/playtest.py
++++ b/src/ouroboros/orchestrator/playtest.py
+@@ -960,2 +960,3 @@
+         rates: list[tuple[int, dict[str, Any], float]] = []
++        terminal: list[str] = []
+         started = time.monotonic()
+@@ -963,3 +964,3 @@
+             if time.monotonic() - started > MAX_PLAY_SECONDS:
+-                report.notes.append(
++                terminal.append(
+                     f"the play stopped before step {number} of {len(script.steps)}:"
+@@ -983,3 +984,3 @@
+                 if stop.is_set():  # the killed browser fails whatever call was waiting
+-                    report.notes.append(STOPPED_NOTE)
++                    terminal.append(STOPPED_NOTE)
+                     break
+@@ -987,3 +988,3 @@
+                     raise
+-                report.notes.append(
++                terminal.append(
+                     f"the page stopped answering at step {number} ({_describe(step)})"
+@@ -992,3 +993,5 @@
+         report.errors = _errors(pipe_.events)
+-        report.notes = [*pipe_.dialogs, *report.notes, *frame_notes(rates, empty_fps)][:MAX_NOTES]
++        # Keep the reason a partial play ended even when earlier diagnostics filled the cap.
++        notes = [*pipe_.dialogs, *report.notes, *frame_notes(rates, empty_fps)]
++        report.notes = [*terminal, *notes][:MAX_NOTES]
+     finally:
