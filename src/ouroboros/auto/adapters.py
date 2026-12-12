@@ -1318,14 +1318,14 @@ class LLMAnswerRefiner:
         # policy. Asking for its paraphrase adds a stock tail to each answer
         # (#3074). Keep the ledger default but ask only about this decision.
         if section == "failure_modes" and generic_text == UNREQUESTED_CHANGE_FAILURE:
+            concern = "what counts as a failure specific to this question"
             starting_point = (
-                "A starting point for this answer is what the user will see. "
-                "Keep warnings specific to this decision. If none apply, state just the decision. "
-                "Omit generic reminders to log failures or run tests."
+                "A starting point is what the user would see if this behavior went wrong. "
+                "Keep concrete warnings. Omit generic reminders to log failures or run tests."
             )
         else:
+            concern = _PART_CONCERNS.get(section, "the part of the question still open")
             starting_point = f"A starting point, to rewrite in your own words: {generic_text}"
-        concern = _PART_CONCERNS.get(section, "the part of the question still open")
         prompt = (
             f"Goal: {goal}\n\n"
             f"Interview question: {question}\n\n"
