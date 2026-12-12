@@ -13,7 +13,7 @@ from ouroboros.providers.base import CompletionResponse
 from ouroboros.providers.claude_cli_output import claude_sdk_usage
 
 
-class InterviewUsageEvent(BaseModel, frozen=True):
+class InterviewUsageEvent(BaseModel, frozen=True, extra="allow"):
     """One returned completion, including any retries reconciled by the adapter."""
 
     event_id: UUID
@@ -48,7 +48,7 @@ class InterviewUsageEvent(BaseModel, frozen=True):
         )
 
 
-class InterviewUsageLedger(BaseModel):
+class InterviewUsageLedger(BaseModel, extra="allow"):
     """Totals cover recorded events only. Legacy history is never inferred."""
 
     events: tuple[InterviewUsageEvent, ...] = ()

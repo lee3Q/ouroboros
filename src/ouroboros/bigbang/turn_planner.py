@@ -23,6 +23,7 @@ from ouroboros.bigbang.interview import (
     InterviewEngine,
     InterviewState,
 )
+from ouroboros.bigbang.interview_usage import InterviewUsageEvent
 from ouroboros.core.errors import ProviderError, ValidationError
 from ouroboros.core.json_utils import extract_json_payload
 from ouroboros.core.types import Result
@@ -201,6 +202,7 @@ No prose, Markdown fences, or second JSON object.
         ]
         config = prepared.config
         completion = await self.engine._require_llm_adapter().complete(messages, config)
+        state.usage_ledger.record(InterviewUsageEvent.from_result(completion))
         if completion.is_err:
             return Result.err(completion.error)
 

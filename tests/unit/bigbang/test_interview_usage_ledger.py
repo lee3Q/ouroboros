@@ -2,10 +2,23 @@
 
 Run from the repository root with the Claude extra and dev dependencies::
 
-    uv run --frozen --extra claude --group dev pytest -q tests/unit/bigbang/test_interview_usage_ledger.py
+    uv sync --frozen --extra claude --group dev
+    .venv/bin/python tests/run_interview_ledger_offline.py
+
+On Linux with libseccomp, compare the same fixture against the pre-planner source::
+
+    base=$(mktemp -d)
+    git archive 56031c30e54848989f0c82ffcad9a10101e189be src | tar -x -C "$base"
+    PYTHONPATH="$base/src" .venv/bin/python tests/run_interview_ledger_offline.py
+
+The atomic question and score share one returned result. Record it before
+parsing, even on rejection. A cancelled call without a returned result adds
+nothing. Calibration has no stateful completion. A correction is another
+answer and never reverses previous usage. Preserve opaque state, ledger and
+event extensions across saves, including metadata on an empty ledger.
 
 To observe the original omission, run test_resume_and_replay with this file
-against the parent revision. The question succeeds but the restored state
+against the revision before the ledger was introduced. The question succeeds but the restored state
 lacks usage_ledger. With the ledger, two identical calls contribute 0.125
 each even when the first terminal frame and persisted event are replayed.
 All amounts are synthetic. The engine records returned results in memory.
@@ -203,3 +216,112 @@ async def test_overflow_preserves_individual_reports(monkeypatch, tmp_path):
     assert ledger.known_cost_usd is None
     assert not ledger.has_unknown_cost
     assert [event.total_cost_usd for event in ledger.events] == [1e308, 1e308]
+
+
+async def test_atomic_followup_retry_and_resume(monkeypatch, tmp_path):
+    from ouroboros.bigbang.ambiguity import AmbiguityScorer
+    from ouroboros.bigbang.turn_planner import InterviewTurnPlanner
+
+    engine = offline(
+        monkeypatch,
+        tmp_path,
+        [terminal(0, ZERO)],
+        [terminal(None, None, "invalid")],
+        [terminal(text='{"next_question":"Which delimiter?"}')],
+        [terminal(), asyncio.CancelledError()],
+        [terminal()],
+    )
+    state = (await engine.start_interview("Build a CSV exporter")).unwrap()
+    question = (await engine.ask_next_question(state)).unwrap()
+    assert (await engine.record_response(state, "sales.csv", question)).is_ok
+    state = await checkpoint(engine, state)
+    planner = InterviewTurnPlanner(engine, AmbiguityScorer(engine.llm_adapter, model=engine.model))
+    assert (await planner.plan(state)).is_err
+    state = await checkpoint(engine, state)
+    followup = (await planner.plan(state)).unwrap().question
+    assert followup == "Which delimiter?"
+    with pytest.raises(asyncio.CancelledError):
+        await planner.plan(state)
+    state = await checkpoint(engine, state)
+    assert [e.total_cost_usd for e in state.usage_ledger.events] == [0, None, 0.125]
+    correction = "[from-user] Correction: use orders.csv instead of sales.csv."
+    assert (await engine.record_response(state, correction, followup)).is_ok
+    assert (await engine.ask_next_question(state)).is_ok
+    assert (await engine.save_state(state)).is_ok
+    restarted = InterviewEngine(None, tmp_path, model="offline")
+    restored = (await restarted.load_state(state.interview_id)).unwrap()
+    assert "orders.csv" in restored.rounds[-1].user_response
+    ledger = restored.usage_ledger
+    assert len({event.event_id for event in ledger.events}) == len(ledger.events) == 4
+    assert ledger.known_cost_usd == 0.25 and ledger.has_unknown_cost
+
+
+@pytest.mark.parametrize("recorded", [False, True])
+async def test_resave_extensions(monkeypatch, tmp_path, recorded):
+    engine = offline(monkeypatch, tmp_path, [terminal()])
+    state = (await engine.start_interview("Build a CSV exporter")).unwrap()
+    if recorded:
+        assert (await engine.ask_next_question(state)).is_ok
+    path = (await engine.save_state(state)).unwrap()
+    raw = json.loads(path.read_text())
+    raw["future_state"] = {"items": [0, None]}
+    ledger = raw.setdefault("usage_ledger", {"events": []})
+    ledger["future_ledger"] = "v2"
+    if recorded:
+        ledger["events"][0]["future_event"] = False
+        ledger["events"].append(ledger["events"][0].copy())
+    path.write_text(json.dumps(raw))
+    state = (await engine.load_state(state.interview_id)).unwrap()
+    state = await checkpoint(engine, state)
+    assert (await engine.save_state(state)).is_ok
+    saved = json.loads(path.read_text())
+    assert saved["future_state"] == raw["future_state"]
+    assert saved["usage_ledger"] == {**ledger, "events": ledger["events"][:1]}
+
+
+async def test_public_answer_saves_atomic_usage(monkeypatch, tmp_path):
+    from ouroboros.bigbang.interview import InterviewRound
+    from ouroboros.mcp.tools.authoring_handlers import InterviewHandler
+
+    engine = offline(
+        monkeypatch,
+        tmp_path,
+        [terminal()],
+        [terminal(0.5, text="Which filename?")],
+        [terminal(text='{"next_question":"Which delimiter?"}')],
+    )
+    state = (await engine.start_interview("Build a CSV exporter")).unwrap()
+    assert (await engine.record_response(state, "Analysts", "Who uses it?")).is_ok
+    assert (await engine.record_response(state, "CSV", "What output?")).is_ok
+    question = (await engine.ask_next_question(state)).unwrap()
+    state.rounds.append(InterviewRound(round_number=3, question=question))
+    state = await checkpoint(engine, state)
+    (first,) = state.usage_ledger.events
+    store = SimpleNamespace(initialize=AsyncMock(), append=AsyncMock(), close=AsyncMock())
+    handler = InterviewHandler(
+        interview_engine=engine,
+        llm_adapter=engine.llm_adapter,
+        data_dir=tmp_path,
+        event_store=store,
+    )
+    try:
+        # Calibration loads the session but invokes a stateless rephrase and never saves.
+        refined = await handler.handle(
+            {"session_id": state.interview_id, "calibration_input": "plain English"}
+        )
+        assert "Which filename?" in refined.unwrap().text_content
+        unchanged = (await engine.load_state(state.interview_id)).unwrap()
+        assert unchanged.persistence_revision == state.persistence_revision
+        assert unchanged.usage_ledger.events == (first,)
+        result = await handler.handle({"session_id": state.interview_id, "answer": "sales.csv"})
+        assert "Which delimiter?" in result.unwrap().text_content
+    finally:
+        await handler.close()
+    # No test-side checkpoint after the handler.
+    restored = (
+        await InterviewEngine(None, tmp_path, model="offline").load_state(state.interview_id)
+    ).unwrap()
+    assert restored.rounds[2].user_response == "sales.csv"
+    previous, followup = restored.usage_ledger.events
+    assert previous == first and previous.event_id != followup.event_id
+    assert restored.usage_ledger.known_cost_usd == 0.25

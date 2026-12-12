@@ -277,7 +277,7 @@ class InterviewRound(BaseModel):
         return self
 
 
-class InterviewState(BaseModel):
+class InterviewState(BaseModel, extra="allow"):
     """Persistent state of an interview session.
 
     Attributes:
@@ -802,8 +802,10 @@ async def save_interview_state_checked(file_path: Path, state: InterviewState) -
     new_revision = uuid4().hex
     snapshot = state.model_copy(deep=True)
     snapshot.persistence_revision = new_revision
+    # Preserve newer ledger metadata even when it has no recorded calls.
+    ledger = snapshot.usage_ledger
     content = snapshot.model_dump_json(
-        indent=2, exclude=None if snapshot.usage_ledger.events else {"usage_ledger"}
+        indent=2, exclude=None if ledger.events or ledger.model_extra else {"usage_ledger"}
     )
 
     async def settle(task: asyncio.Future[Any]) -> tuple[Any, bool, Exception | None]:
