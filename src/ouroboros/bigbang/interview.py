@@ -21,6 +21,7 @@ from ouroboros.bigbang.answer_provenance import (
     AnswerProvenance,
     classify_answer_provenance,
 )
+from ouroboros.bigbang.interview_usage import InterviewUsageEvent, InterviewUsageLedger
 from ouroboros.config import get_llm_model_for_role
 from ouroboros.core.errors import ProviderError, ValidationError
 from ouroboros.core.file_lock import file_lock as _file_lock
@@ -293,6 +294,7 @@ class InterviewState(BaseModel):
     """
 
     interview_id: str
+    usage_ledger: InterviewUsageLedger = Field(default_factory=InterviewUsageLedger)
     persistence_revision: str = ""
     inline_material: InlineMaterial | None = None
     batch_confirmed_digest: str | None = None
@@ -800,7 +802,9 @@ async def save_interview_state_checked(file_path: Path, state: InterviewState) -
     new_revision = uuid4().hex
     snapshot = state.model_copy(deep=True)
     snapshot.persistence_revision = new_revision
-    content = snapshot.model_dump_json(indent=2)
+    content = snapshot.model_dump_json(
+        indent=2, exclude=None if snapshot.usage_ledger.events else {"usage_ledger"}
+    )
 
     async def settle(task: asyncio.Future[Any]) -> tuple[Any, bool, Exception | None]:
         interrupted = False
@@ -1143,6 +1147,7 @@ class InterviewEngine:
                 return Result.ok(candidate)
 
         result = await self._require_llm_adapter().complete(messages, prepared.config)
+        state.usage_ledger.record(InterviewUsageEvent.from_result(result))
         if result.is_err:
             log.warning(
                 "interview.question_generation_failed",
@@ -1189,6 +1194,7 @@ class InterviewEngine:
             Message(role=MessageRole.USER, content=first_question_instruction(multi_select))
         )
         result = await self._require_llm_adapter().complete(messages, prepared.config)
+        state.usage_ledger.record(InterviewUsageEvent.from_result(result))
         if result.is_err:
             return Result.err(result.error)
         try:
@@ -1310,6 +1316,7 @@ class InterviewEngine:
             ]
             try:
                 result = await self._require_llm_adapter().complete(messages, config)
+                state.usage_ledger.record(InterviewUsageEvent.from_result(result))
             except Exception as exc:  # noqa: BLE001 - candidate is best-effort
                 log.warning(
                     "interview.question_candidate_failed",
