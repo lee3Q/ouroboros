@@ -48,8 +48,8 @@ judges the finished product:
    pass, on the host, plays the saved script and answers there while the worker
    runs (:func:`serve_checks`);
 4. a second read-only code review lists what now stops the app from loading or
-   its basic use from working (a fix that rewrites a file can break what
-   worked), and the script is played and looked at once more. This look also
+   its basic use from working, including violations of the confirmed request,
+   and the script is played and looked at once more. This look also
    opens the first play's screenshots and lists what looks worse than in them:
    fixes that rewrote a file had dropped the arrow keys, or flattened a scene
    the first play showed, and a look at the new screenshots alone found neither.
@@ -171,8 +171,8 @@ Research on current products of this kind found that users typically expect:
 {expected}
 
 Read the code paths that run, as a strict reviewer. Do not modify any file. List concrete defects, one per line starting with "- ", naming the file:
-1. First, anything in the request's basic use that does not work for a first-time user (for example, something they add that they then cannot see, input that should be rejected but is not, an action that does nothing, an error on load).
-2. Then each expected line above that the code does not do yet, or does only in part. Skip any part that conflicts with the request, its constraints, acceptance criteria or confirmed answers. Keep explicitly requested features even when the user asks for simplicity.
+1. First, anything in the request's basic use that violates an explicit requirement or does not work for a first-time user (for example, something they add that they then cannot see, input that should be rejected but is not, an action that does nothing, an error on load).
+2. Then each expected line above that the code does not do yet, or does only in part. Skip any part that conflicts with the request, its constraints, acceptance criteria or applicable requester answers. Keep explicitly requested features even when the user asks for simplicity.
 Reply with the list only, or the single word {none}."""
 
 FIX_PROMPT = """This project was built for this request: {goal}
@@ -180,7 +180,7 @@ FIX_PROMPT = """This project was built for this request: {goal}
 A reviewer read the code and found these defects:
 {defects}
 
-Fix only defects consistent with the request, its constraints, acceptance criteria and confirmed answers. Fix the ones about the request's basic use first.{seen} Keep everything that already works: before you rewrite a whole file, note every control, screen and feature it has, and check that the new file still has each. Do not add a server, network service, account, payment or personal-data feature unless the request asks for it. When you are done, check that every element, file, function and asset the running code uses exists, and run the project's tests if it has any."""
+Fix only defects consistent with the request, its constraints, acceptance criteria and applicable requester answers. Fix the ones about the request's basic use first.{seen} Within that scope, keep everything that already works: before you rewrite a whole file, note every control, screen and feature it has, and check that the new file still has each. Do not add a server, network service, account, payment or personal-data feature unless the request asks for it. When you are done, check that every element, file, function and asset the running code uses exists, and run the project's tests if it has any."""
 
 PLAY_PLAN_PROMPT = """An AI built an app for this request: {goal}
 
@@ -208,7 +208,7 @@ PLAY_LOOK_FINISH = """ Then, at most three, what makes the screen look unfinishe
 
 RECHECK_PROMPT = """A worker just changed an app an AI built for this request: {goal}
 
-Read the code paths that run, as a strict reviewer. Do not modify any file. List only what stops the app from loading or its basic use from working for a first-time user, one per line starting with "- ", naming the file: an error on load or in the main loop, an element, file, function, asset or module the running code uses that does not exist or is not loaded, a control that does nothing. Do not list missing features.
+Read the code paths that run, as a strict reviewer. Do not modify any file. List only loading failures and defects in basic use for a first-time user, one per line starting with "- ", naming the file: an error on load or in the main loop, an element, file, function, asset or module the running code uses that does not exist or is not loaded, a control that does nothing. Include violations of the confirmed request in basic use, even if the code runs but omits a required action or output. Do not list other missing features.
 Reply with the list only, or the single word {none}."""
 
 
@@ -298,9 +298,7 @@ def build_review_prompt(seed: Seed) -> str:
 
 
 def build_recheck_prompt(seed: Seed) -> str:
-    scope = seed.sourced_scope
-    assert scope is not None
-    return RECHECK_PROMPT.format(goal=scope.goal or seed.goal, none=NO_DEFECTS)
+    return RECHECK_PROMPT.format(goal=_confirmed_request(seed), none=NO_DEFECTS)
 
 
 def build_play_plan_prompt(seed: Seed) -> str:

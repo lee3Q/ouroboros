@@ -39,10 +39,17 @@ def render_requester_answers_section(contract: SeedContract) -> str:
         + f"Answer:\n{_quoted(item.answer)}"
         for item in contract.requester_answers
     )
+    guidance = """Follow what the answers say; do not read
+more into an answer than its words say."""
+    if contract.sourced_only:
+        guidance = """These quotes include answer history.
+Constraints and acceptance criteria take precedence over conflicting answers.
+Follow each explicit correction or withdrawal only for the part it changes.
+Keep compatible requirements from every answer. Do not infer a change from
+list order alone or treat a question as approval."""
     return f"""## Requester answers (confirmed)
 The person who made the request answered these questions. Each question and answer
-is quoted exactly, line by line after "> ". Follow what the answers say; do not read
-more into an answer than its words say.
+is quoted exactly, line by line after "> ". {guidance}
 
 {pairs}"""
 

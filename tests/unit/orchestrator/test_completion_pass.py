@@ -210,7 +210,7 @@ def test_the_recheck_asks_only_for_what_stops_basic_use() -> None:
     assert GOAL in prompt
     assert "Do not modify any file." in prompt
     assert "does not exist or is not loaded" in prompt
-    assert "Do not list missing features." in prompt
+    assert "Do not list other missing features." in prompt
     assert prompt.endswith("Reply with the list only, or the single word NONE.")
 
 
@@ -419,6 +419,41 @@ def test_completion_keeps_confirmed_scope_ahead_of_research(stage: str) -> None:
     assert "example.org" not in prompt
     assert data["goal"] not in prompt
     assert data["acceptance_criteria"][0] not in prompt
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("stage", ["review", "fix", "recheck", "repair"])
+async def test_completion_respects_corrections_without_losing_compatible_answers(
+    stage: str,
+) -> None:
+    data = yaml.safe_load(_seed_content(expected=("Automatically publish minutes.",)))
+    data["sourced_scope"].update(
+        goal="Draft meeting minutes.",
+        constraints=["No external sharing."],
+        acceptance_criteria=["Save on confirmation."],
+        assumptions=["Assume a public archive."],
+    )
+    data["requester_answers"] = [
+        {"question": "How?", "answer": "자동 저장\n발언자 표시 유지"},
+        {"question": "Correction?", "answer": "내가 확인하기 전 절대 저장하지 마"},
+    ]
+    factory = _Factory(["- app.py: preview fails", "done", "- app.py: saves early", "done"])
+    await _complete(factory, seed_content=yaml.safe_dump(data, allow_unicode=True))
+    prompts = dict(zip(("review", "fix", "recheck", "repair"), factory.calls, strict=True))
+    prompt = prompts[stage]["prompt"]
+
+    assert "No external sharing." in prompt
+    assert "Save on confirmation." in prompt
+    assert "> 자동 저장\n> 발언자 표시 유지" in prompt
+    assert "> 내가 확인하기 전 절대 저장하지 마" in prompt
+    assert "take precedence over conflicting answers" in prompt
+    assert "explicit correction or withdrawal" in prompt
+    assert "Keep compatible requirements" in prompt
+    assert "Assume a public archive." not in prompt
+    if stage == "recheck":
+        assert "violations of the confirmed request" in prompt
+        assert "Automatically publish minutes." not in prompt
+        assert "Do not list other missing features." in prompt
 
 
 def test_completion_without_confirmed_details_still_respects_the_request() -> None:
@@ -1107,7 +1142,7 @@ def test_the_plan_uses_every_control_and_the_fix_keeps_what_a_rewrite_had() -> N
         " keys, say), use each of them in some step: a later change can drop one"
     ) in plan
     assert (
-        "Keep everything that already works: before you rewrite a whole file, note every"
+        "Within that scope, keep everything that already works: before you rewrite a whole file, note every"
         " control, screen and feature it has, and check that the new file still has each."
     ) in fix
 
