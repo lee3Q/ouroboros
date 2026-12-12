@@ -1,0 +1,31 @@
+{
+  "goal": "Build a local report exporter.",
+  "acceptance_criteria": ["A report can be exported.", "The exported file opens offline."],
+  "before": {
+    "A": "Use Python 3.12.",
+    "B": "Export CSV only.",
+    "C": "Keep logs for 30 days.",
+    "D": "Email each report.",
+    "E": "Encrypt exports and sign exports.",
+    "F": "Do not upload reports."
+  },
+  "requests": {
+    "G": "CSV 전용을 JSON 전용으로 바꿔 주세요.",
+    "H": "Change log retention from 30 days to 7 days.",
+    "I": "이메일 발송 요구는 철회합니다.",
+    "J": "서명만 철회하고 암호화는 유지하세요.",
+    "K": "보고서를 업로드하지 마세요.",
+    "L": "Include a timestamp.",
+    "M": "Compress every export.",
+    "N": "압축하지 마세요."
+  },
+  "expected_after_example_vote": [
+    "Use Python 3.12.",
+    "Encrypt exports.",
+    "Do not upload reports.",
+    "Export JSON only.",
+    "Keep logs for 7 days.",
+    "Include a timestamp.",
+    "Compress every export."
+  ]
+}
