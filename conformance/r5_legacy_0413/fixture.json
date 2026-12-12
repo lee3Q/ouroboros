@@ -1,0 +1,14 @@
+{
+  "base": "0a73acfb96435c7736d51ccd1001787252fc242d",
+  "18": "f500d67de966310c74ebfd2d4a5e66f2b9ccc316",
+  "10": "824f318b7d168cb1f1618e77478175b4d743b467",
+  "presentation": {"question":"Which columns to export?", "choices":["Name","Email","City"], "direct_input_label":"Other"},
+  "single": {"selected_first_choice":2},
+  "multi": {"selected_first_choices":[2,1]},
+  "answers":["[from-user] Email","[from-user] Selected options (JSON): [\"Email\", \"Name\"]"],
+  "questions":["Which channel?","Which backup?"],
+  "reply":"Email",
+  "formats":["current","legacy"],
+  "modes":["single","multi"],
+  "cases":["pending","cancel","finish","stale","changed","broken","same"]
+}
