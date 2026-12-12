@@ -752,11 +752,14 @@ def test_run_command_resolves_tools_from_the_main_worktree_venv(tmp_path) -> Non
     assert "PROJECT_VENV_TOOL" in result.stdout
 
 
-# Coverage outputs the parser cannot read, one per common tool. Each includes a result below
-# the 70% threshold, so any of them reaching approval is the defect.
+# Unsupported or ambiguous reports cannot establish that coverage met the threshold,
+# even when the command also prints a readable, passing measurement.
 _UNPARSED_COVERAGE_OUTPUTS = {
     "markdown coverage conflicting with TOTAL": (
         "TOTAL 1 0 100%\n| **TOTAL** |    **4** |    **3** | **25%** |"
+    ),
+    "colored markdown coverage conflicting with TOTAL": (
+        "TOTAL 1 0 100%\n\x1b[31m| **TOTAL** | **4** | **3** | **25%** |\x1b[0m"
     ),
     "markdown branch coverage conflicting with TOTAL": (
         "| **TOTAL** | **4** | **3** | **2** | **1** | **33.33%** |    |\nTOTAL 1 0 100%"
@@ -1250,6 +1253,7 @@ class TestUnparsedCoverageIsNotEvidence:
         "TOTAL 100 20 80%\nCoverage = 15%",
         "TOTAL 100 20 80%\nCoverage .15%",
         "TOTAL 100 20 80%\nCoverage 15pct",
+        _UNPARSED_COVERAGE_OUTPUTS["markdown coverage conflicting with TOTAL"],
     ],
 )
 @pytest.mark.parametrize("return_code", [0, 1])
