@@ -1,4 +1,4 @@
-"""Opt-in interview handler binding positional answers to an issued display."""
+"""Default MCP interview handler binding positional answers to an issued display."""
 
 from contextvars import ContextVar
 from dataclasses import dataclass, replace
@@ -11,7 +11,7 @@ from ouroboros.bigbang.interview import InterviewEngine, InterviewState
 from ouroboros.core.errors import ValidationError
 from ouroboros.core.types import Result
 from ouroboros.mcp.errors import MCPServerError, MCPToolError
-from ouroboros.mcp.tools.authoring_handlers import InterviewHandler
+from ouroboros.mcp.tools.authoring_handlers import InterviewHandler as BaseInterviewHandler
 from ouroboros.mcp.types import MCPToolDefinition, MCPToolParameter, MCPToolResult, ToolInputType
 
 _FIELD = "first_question_revision"
@@ -82,8 +82,8 @@ class _ChoiceEngine(InterviewEngine):
         return saved
 
 
-class ChoiceRevisionHandler(InterviewHandler):
-    """Register in place of InterviewHandler for revision-aware clients."""
+class InterviewHandler(BaseInterviewHandler):
+    """Keep the registered producer name and constructor while guarding selections."""
 
     @property
     def definition(self) -> MCPToolDefinition:
@@ -128,3 +128,7 @@ class ChoiceRevisionHandler(InterviewHandler):
             return result
         finally:
             _turn.reset(token)
+
+
+# Preserve the original opt-in import for explicitly composed servers.
+ChoiceRevisionHandler = InterviewHandler

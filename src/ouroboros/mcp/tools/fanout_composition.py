@@ -28,7 +28,7 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
-from ouroboros.mcp.tools.authoring_handlers import InterviewHandler
+from ouroboros.mcp.tools.choice_revision_handler import InterviewHandler
 from ouroboros.mcp.tools.fanout import FanoutRegistry
 from ouroboros.mcp.tools.fanout_handler import (
     FetchArtifactHandler,
