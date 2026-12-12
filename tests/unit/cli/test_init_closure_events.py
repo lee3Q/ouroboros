@@ -480,3 +480,82 @@ def test_cli_auto_pipeline_runs_under_the_auto_surface() -> None:
 
     assert seen["surface"] is InterviewSurface.AUTO
     assert current_interview_surface() is None
+
+
+@pytest.mark.parametrize(
+    ("goal", "answers", "controls", "score", "expected"),
+    [
+        ("An export tool", ["CSV", "Offline", "No PII"], ["y", "n"], 0.1, (1, 16, 4)),
+        (
+            "Slow CSV export",
+            ["50 MB", "p95 < 2s", "Offline", "a" * 201],
+            ["n", "y", "n"],
+            0.1,
+            (2, 221, 6),
+        ),
+        (
+            "처음 쓰는 내보내기",
+            ["", "CSV 파일", "개인정보 제외", "오프라인🙂"],
+            ["n", "y", "2", "n"],
+            0.4,
+            (3, 18, 7),
+        ),
+        (
+            "Invalid controls",
+            ["CSV", "Offline", "No PII"],
+            ["what", "n", "y", "0", "2", "n"],
+            0.4,
+            (3, 16, 8),
+        ),
+    ],
+    ids=[
+        "vague-idea",
+        "maintainer-declines-once",
+        "onboarding-retry-and-force",
+        "invalid-controls",
+    ],
+)
+async def test_first_seed_effort(tmp_path, monkeypatch, goal, answers, controls, score, expected):
+    """Exercise actual interview and Seed persistence with scripted prompts and model outputs."""
+    from rich.prompt import PromptBase
+
+    from ouroboros.core.seed import OntologySchema, Seed, SeedMetadata
+    from ouroboros.persistence.event_store import sqlite_database_url
+
+    db = tmp_path / "events.db"
+    store = EventStore(sqlite_database_url(db))
+    await store.initialize()
+    seed = Seed(
+        goal=goal,
+        metadata=SeedMetadata(ambiguity_score=score),
+        ontology_schema=OntologySchema(name="CSV", description="Export"),
+    )
+    monkeypatch.setattr(init_module, "_get_init_event_store", AsyncMock(return_value=store))
+    monkeypatch.setattr(init_module, "_get_adapter", MagicMock())
+    monkeypatch.setattr(
+        init_module.InterviewEngine, "ask_next_question", AsyncMock(return_value=Result.ok("Q?"))
+    )
+    monkeypatch.setattr(
+        init_module.AmbiguityScorer,
+        "score",
+        AsyncMock(return_value=Result.ok(_score(score, 1 - score))),
+    )
+    monkeypatch.setattr(
+        init_module.SeedGenerator, "generate", AsyncMock(return_value=Result.ok(seed))
+    )
+    monkeypatch.setattr(init_module, "multiline_prompt_async", AsyncMock(side_effect=answers))
+    # Keep Rich validation active, including its internal retry loop.
+    monkeypatch.setattr(PromptBase, "get_input", MagicMock(side_effect=controls))
+
+    await _run_interview(goal, state_dir=tmp_path)
+    assert (Path.home() / ".ouroboros" / "seeds" / f"{seed.metadata.seed_id}.yaml").is_file()
+    await store.initialize()
+    try:
+        (saved,) = await store.query_events(event_type="interview.first_seed_saved")
+        assert saved.data == {
+            "decisions": expected[0],
+            "input_chars": expected[1],
+            "visible_turns": expected[2],
+        }
+    finally:
+        await store.close()
