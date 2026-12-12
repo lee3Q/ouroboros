@@ -26,11 +26,12 @@ from ouroboros.auto.answer_text import FALLBACK_ANSWERS, LANGUAGE_NAMES, answer_
 from ouroboros.auto.answerer import (
     EXPECTED_LEVEL_POLICY,
     UNREQUESTED_CHANGE_FAILURE,
+    AutoAnswerContext,
     AutoAnswerer,
     AutoAnswerSource,
 )
-from ouroboros.auto.ledger import SeedDraftLedger
-from ouroboros.auto.ledger_seed import workspace_has_existing_code
+from ouroboros.auto.ledger import LedgerEntry, LedgerSource, LedgerStatus, SeedDraftLedger
+from ouroboros.auto.ledger_seed import ledger_sourced_scope, workspace_has_existing_code
 from ouroboros.auto.safe_defaults import (
     _SAFE_DEFAULTS,
     SafeDefaultFinalization,
@@ -98,6 +99,81 @@ def test_a_constraint_or_failure_gap_gets_the_same_policy(section: str) -> None:
     assert answer.text == EXPECTED_LEVEL_POLICY
     keys = [entry.key for _section, entry in answer.ledger_updates]
     assert keys == ["constraints.expected_level", "failure_modes.unverified_or_unrequested_change"]
+
+
+@pytest.mark.parametrize("gap", [None, "actors", "inputs", "outputs"])
+def test_actor_and_io_defaults_leave_participants_and_interface_to_the_goal(
+    gap: str | None,
+) -> None:
+    goal = "Make a musical duet for two people drawing sounds on one touchscreen."
+    ledger = SeedDraftLedger.from_goal(goal)
+    answerer = AutoAnswerer()
+    question = "Who is the user?"
+    answer = answerer.answer(question, ledger) if gap is None else answerer.answer_gap(gap, ledger)
+
+    assert answer.source == AutoAnswerSource.ASSUMPTION
+    assert answer.assumptions == [answer.text]
+    answerer.apply(answer, ledger, question=question)
+    # The refiner reads each part separately, then sees committed parts on later turns.
+    decisions = {section: value for section, _, value in ledger.committed_decisions()}
+    assert "participants the goal calls for" in decisions["actors"]
+    assert "requested inputs" in decisions["inputs"]
+    assert "observable in the form the goal asks for" in decisions["outputs"]
+    assert all(not entry.binds_seed for _, entry in answer.ledger_updates)
+    for text in (answer.text, *decisions.values()):
+        assert "single local user" not in text.lower()
+        assert "command/api" not in text.lower()
+        assert "stable text" not in text.lower()
+
+
+def test_actor_and_io_defaults_also_work_before_any_section_is_recorded() -> None:
+    answerer = AutoAnswerer()
+    ledger = SeedDraftLedger()
+    answer = answerer.answer("Who is the user?", ledger)
+
+    assert answer.source == AutoAnswerSource.ASSUMPTION
+    assert answerer.answer_gap("inputs", ledger) == answer
+    assert not ledger.sections
+
+
+def test_saved_actor_template_is_not_promoted_to_a_refined_answer_on_resume() -> None:
+    ledger = SeedDraftLedger.from_goal("Make a musical duet.")
+    question = "Who is the user?"
+    saved = LedgerEntry(
+        key="actors.single_local_user",
+        value="Single local user",
+        source=LedgerSource.ASSUMPTION,
+        confidence=0.76,
+        status=LedgerStatus.DEFAULTED,
+        question=question,
+    )
+    ledger.add_entry("actors", saved)
+    resumed = SeedDraftLedger.from_dict(ledger.to_dict())
+    answerer = AutoAnswerer()
+    draft = answerer.answer(question, resumed)
+    actor = dict(draft.ledger_updates)["actors"]
+    assert (actor.key, actor.value) == (saved.key, saved.value)
+    assert "requested inputs" in dict(draft.ledger_updates)["inputs"].value
+    answerer.apply(draft, resumed, question=question, asked=question)
+    scope = ledger_sourced_scope(resumed)
+    assert scope is not None and not scope.assumptions
+    assert resumed.sections["actors"].status() == LedgerStatus.DEFAULTED
+
+
+def test_actor_preference_still_overrides_the_default() -> None:
+    preference = "Two performers use the same screen."
+    answer = AutoAnswerer().answer(
+        "Who is the user?",
+        SeedDraftLedger.from_goal("Create a musical instrument."),
+        AutoAnswerContext(user_preferences={"actors": preference}),
+    )
+
+    assert answer.source == AutoAnswerSource.USER_PREFERENCE
+    assert answer.text == preference
+    updates = dict(answer.ledger_updates)
+    assert updates["actors"].binds_seed
+    assert updates["actors"].value == preference
+    assert all(updates[part].source == LedgerSource.ASSUMPTION for part in ("inputs", "outputs"))
 
 
 # -- the safe defaults -------------------------------------------------------------
