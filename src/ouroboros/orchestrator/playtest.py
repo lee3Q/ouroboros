@@ -988,9 +988,7 @@ def play(
                     break
                 if not isinstance(exc, TimeoutError):
                     raise
-                terminal.append(
-                    f"the page stopped answering at step {number} ({_describe(step)})"
-                )
+                terminal.append(f"the page stopped answering at step {number} ({_describe(step)})")
                 break
             finally:
                 # A missed field can be recorded just before insertText times out.
