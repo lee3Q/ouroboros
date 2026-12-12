@@ -58,10 +58,7 @@ def is_evaluable_run_result(result: MCPToolResult) -> bool:
             and review.get("defect_list", []) == []
             and review.get("visible_defects", []) == []
             and review.get("playtest") != "found"
-            and not any(
-                key in review
-                for key in ("recheck", "regressions", "repair", "replay_2", "final_recheck")
-            )
+            and review.keys() <= {"status", "defects", "defect_list", "visible_defects", "playtest"}
         )
     if review.get("status") != "fixed" or review.get("recheck") not in ("clean", "found"):
         return False
@@ -75,8 +72,12 @@ def is_evaluable_run_result(result: MCPToolResult) -> bool:
             and review.get("replay_3", "played") == "played"
             and review.get("final_recheck") == "clean"
         )
+    # Restoring a different played version also changes the retained files.
+    restored = review.get("kept_round") != review.get("last_round")
     return (
-        review["recheck"] == "clean"
+        "replay_3" not in review
+        and (not restored or "final_recheck" in review)
+        and review["recheck"] == "clean"
         and review.get("regressions", []) == []
         and review.get("replay_2", "clean") == "clean"
         and review.get("replay_2_defects", []) == []
