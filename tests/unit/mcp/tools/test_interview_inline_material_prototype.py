@@ -4,6 +4,7 @@ import asyncio
 import json
 import sys
 from types import SimpleNamespace
+import unicodedata
 from unittest.mock import AsyncMock, patch
 
 from mcp import Client
@@ -453,6 +454,24 @@ def test_local_excerpts_rank_and_show_late_matching_words():
     assert len(draft.source_quotes[0]) <= 400
     assert draft.source_quotes[0] in relevant
     assert draft.source_quotes[1:] == ("plain0", "plain1", "plain2", "plain3")
+
+
+@pytest.mark.parametrize("word", ["내보내기", "résumé"])
+@pytest.mark.parametrize(("request_form", "note_form"), [("NFC", "NFD"), ("NFD", "NFC")])
+def test_local_excerpts_match_equivalent_words_at_literal_offsets(word, request_form, note_form):
+    from ouroboros.mcp.tools.interview_materials import _local_excerpts
+
+    request = unicodedata.normalize(request_form, word)
+    source_word = unicodedata.normalize(note_form, word)
+    # Normalizing the prefix before slicing would leave the target outside the window.
+    prefix = unicodedata.normalize("NFD", "한" * 260) + " "
+    relevant = prefix + source_word + " offline only"
+    text = "\n".join([f"unrelated {i}" for i in range(5)] + [relevant])
+    draft = _local_excerpts(text, request)
+    assert draft is not None
+    assert source_word in draft.source_quotes[0]
+    assert draft.source_quotes[0] in relevant
+    assert draft.source_quotes[1:] == tuple(f"unrelated {i}" for i in range(4))
 
 
 def test_local_excerpts_reject_unsafe_character_beyond_display_limit():
