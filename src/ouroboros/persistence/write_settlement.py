@@ -134,17 +134,18 @@ async def append_with_sqlite_deadline(
             async with engine.connect() as conn:
                 raw = await conn.get_raw_connection()
                 driver = raw.driver_connection
-                await driver.set_progress_handler(interrupt_long_sql, 1_000)
-                busy_ms = max(1, int((operation_deadline - time.monotonic()) * 1_000))
-                busy_cursor = await driver.execute(f"PRAGMA busy_timeout={busy_ms}")
-                await busy_cursor.close()
-
-                interrupt_handle = loop.call_later(
-                    max(0.0, operation_deadline - time.monotonic()),
-                    lambda: asyncio.create_task(driver.interrupt()),
-                )
+                interrupt_handle = None
                 operation_error: BaseException | None = None
                 try:
+                    await driver.set_progress_handler(interrupt_long_sql, 1_000)
+                    busy_ms = max(1, int((operation_deadline - time.monotonic()) * 1_000))
+                    busy_cursor = await driver.execute(f"PRAGMA busy_timeout={busy_ms}")
+                    await busy_cursor.close()
+
+                    interrupt_handle = loop.call_later(
+                        max(0.0, operation_deadline - time.monotonic()),
+                        lambda: asyncio.create_task(driver.interrupt()),
+                    )
                     async with conn.begin():
                         await insert_event(conn, event, picker_projection_ready)
                     committed = True
@@ -152,7 +153,8 @@ async def append_with_sqlite_deadline(
                     operation_error = exc
                     raise
                 finally:
-                    interrupt_handle.cancel()
+                    if interrupt_handle is not None:
+                        interrupt_handle.cancel()
                     cleanup_error: BaseException | None = None
                     try:
                         await driver.set_progress_handler(None, 0)

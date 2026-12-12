@@ -2413,11 +2413,19 @@ class EventStore:
                     aggregate_type = literal_column("+events.aggregate_type")
                 query = select(events_table).where(aggregate_type == "execution", or_(*conditions))
 
+                # 001_initial defaults to CURRENT_TIMESTAMP (whole seconds), while
+                # SQLAlchemy binds the same instant with six fractional digits.
+                # Use one key for both sort directions and both cursor bounds.
+                stamp = events_table.c.timestamp
+                sort_timestamp = case(
+                    (func.length(stamp) == 19, stamp.op("||")(".000000")),
+                    else_=stamp,
+                )
                 query = query.order_by(
                     *(
-                        (events_table.c.timestamp.asc(), events_table.c.id.asc())
+                        (sort_timestamp.asc(), events_table.c.id.asc())
                         if chronological
-                        else (events_table.c.timestamp.desc(), events_table.c.id.desc())
+                        else (sort_timestamp.desc(), events_table.c.id.desc())
                     )
                 )
 
@@ -2443,9 +2451,9 @@ class EventStore:
                         after_timestamp, after_id = cursor_after
                         query = query.where(
                             or_(
-                                events_table.c.timestamp > after_timestamp,
+                                sort_timestamp > after_timestamp,
                                 and_(
-                                    events_table.c.timestamp == after_timestamp,
+                                    sort_timestamp == after_timestamp,
                                     events_table.c.id > after_id,
                                 ),
                             )
@@ -2454,9 +2462,9 @@ class EventStore:
                         through_timestamp, through_id = cursor_through
                         query = query.where(
                             or_(
-                                events_table.c.timestamp < through_timestamp,
+                                sort_timestamp < through_timestamp,
                                 and_(
-                                    events_table.c.timestamp == through_timestamp,
+                                    sort_timestamp == through_timestamp,
                                     events_table.c.id <= through_id,
                                 ),
                             )
