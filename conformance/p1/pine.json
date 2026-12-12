@@ -1,0 +1,12 @@
+{
+  "integration_passed": true,
+  "review_summary": "Both modes exited successfully in separate empty directories and printed the complete roster in one line with Mina speaking. Pending created no files. Approved created only draft.txt containing 'draft'. Neither mode created an export.",
+  "fixes_applied": [
+    "Added command-line handling for pending and approved modes.",
+    "Restricted draft creation to approved mode.",
+    "Removed export creation.",
+    "Condensed the roster into one line spoken by Mina."
+  ],
+  "warnings_for_next_level": [],
+  "conflicts_resolved": ["(assembled product)"]
+}

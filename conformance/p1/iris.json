@@ -1,0 +1,12 @@
+{
+  "integration_passed": true,
+  "review_summary": "Both pending and approved modes passed end-to-end verification in separate empty directories. Each exited successfully, created draft.txt and export.txt with the expected contents, and printed Alice, Bob, and Carol on separate lines.",
+  "fixes_applied": [
+    "Added explicit validation for pending and approved modes.",
+    "Combined file creation and roster printing in a shared CLI entrypoint."
+  ],
+  "warnings_for_next_level": [],
+  "conflicts_resolved": [
+    "(assembled product)"
+  ]
+}

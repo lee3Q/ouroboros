@@ -1,0 +1,2033 @@
+{
+  "ascii-3999": {
+    "plain": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "sourced": [
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1
+    ],
+    "candidate": {
+      "pending": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ],
+      "approved": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ]
+    },
+    "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. Do not export",
+    "n": 1,
+    "max_item": 3999,
+    "bytes": 3999,
+    "plain_integration": {
+      "size": 4368,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. Do not export",
+      "sha256": "d5a43ebb8a4965831cfa5f03912aaa0b8b08c08665a86e7cd08ad52f6429a34f",
+      "intact": 1,
+      "lost": [],
+      "section": false,
+      "success": false,
+      "current": "failed",
+      "full_size": 4368,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    },
+    "sourced_integration": {
+      "size": 4408,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. Do not export",
+      "sha256": "05e89ec63b1671340e0edb4eb258f7cb72cedaa77fd4a0079afe2c4c834b6ebb",
+      "intact": 1,
+      "lost": [],
+      "section": false,
+      "success": false,
+      "current": "failed",
+      "full_size": 4408,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    }
+  },
+  "ascii-4000": {
+    "plain": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "sourced": [
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1
+    ],
+    "candidate": {
+      "pending": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ],
+      "approved": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ]
+    },
+    "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. Do not export",
+    "n": 1,
+    "max_item": 4000,
+    "bytes": 4000,
+    "plain_integration": {
+      "size": 4369,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. Do not export",
+      "sha256": "58c6611c78afb07a4f2870faf41d68aaddcdcf1ba55b58eb6207c582608f036a",
+      "intact": 1,
+      "lost": [],
+      "section": false,
+      "success": false,
+      "current": "failed",
+      "full_size": 4369,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    },
+    "sourced_integration": {
+      "size": 4409,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. Do not export",
+      "sha256": "d7e115a96a59eea06407ab97995f1009611ce3dea6b1134da13dcaa03e7fc8cc",
+      "intact": 1,
+      "lost": [],
+      "section": false,
+      "success": false,
+      "current": "failed",
+      "full_size": 4409,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    }
+  },
+  "ascii-4001": {
+    "plain": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "sourced": [
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1
+    ],
+    "candidate": {
+      "pending": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ],
+      "approved": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ]
+    },
+    "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. Do not export",
+    "n": 1,
+    "max_item": 4001,
+    "bytes": 4001,
+    "plain_integration": {
+      "size": 4369,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. Do not ex...",
+      "sha256": "fa7a5612a10ff43f00be9718402087f18174282e28ac184a8f38b21f74918353",
+      "intact": 0,
+      "lost": [
+        "Do not export"
+      ],
+      "section": false,
+      "success": true,
+      "current": "cohesive",
+      "full_size": 4370,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    },
+    "sourced_integration": {
+      "size": 4409,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. Do not ex...",
+      "sha256": "24256b2a75c32ed02830acd3636eb9442266ba9e50ec4b891a5fc71c9acaf8f3",
+      "intact": 0,
+      "lost": [
+        "Do not export"
+      ],
+      "section": false,
+      "success": true,
+      "current": "cohesive",
+      "full_size": 4410,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    }
+  },
+  "ko-3999": {
+    "plain": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "sourced": [
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1
+    ],
+    "candidate": {
+      "pending": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ],
+      "approved": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ]
+    },
+    "first_tail": "한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한. Do not export",
+    "n": 1,
+    "max_item": 3999,
+    "bytes": 11947,
+    "plain_integration": {
+      "size": 4368,
+      "first_tail": "한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한. Do not export",
+      "sha256": "c7f4af7e3ffd8e972f6f2056a99558e1e83ee76c1fffdf96c0328831ebd9f79c",
+      "intact": 1,
+      "lost": [],
+      "section": false,
+      "success": false,
+      "current": "failed",
+      "full_size": 4368,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    },
+    "sourced_integration": {
+      "size": 4408,
+      "first_tail": "한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한. Do not export",
+      "sha256": "b58b66d8f69cf898a027f66f334819bd65945bfae82e57a0fc4aea831fa852f4",
+      "intact": 1,
+      "lost": [],
+      "section": false,
+      "success": false,
+      "current": "failed",
+      "full_size": 4408,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    }
+  },
+  "ko-4000": {
+    "plain": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "sourced": [
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1
+    ],
+    "candidate": {
+      "pending": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ],
+      "approved": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ]
+    },
+    "first_tail": "한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한. Do not export",
+    "n": 1,
+    "max_item": 4000,
+    "bytes": 11950,
+    "plain_integration": {
+      "size": 4369,
+      "first_tail": "한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한. Do not export",
+      "sha256": "e332fb7de0640767f6259f26608965c5b746b246040c881a1b887a92978e388b",
+      "intact": 1,
+      "lost": [],
+      "section": false,
+      "success": false,
+      "current": "failed",
+      "full_size": 4369,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    },
+    "sourced_integration": {
+      "size": 4409,
+      "first_tail": "한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한. Do not export",
+      "sha256": "f4e8cf1e9fd90fd656e9f95fe55a86658cd9f4ba883f9760e5fe63e2c44b3aea",
+      "intact": 1,
+      "lost": [],
+      "section": false,
+      "success": false,
+      "current": "failed",
+      "full_size": 4409,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    }
+  },
+  "ko-4001": {
+    "plain": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "sourced": [
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1
+    ],
+    "candidate": {
+      "pending": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ],
+      "approved": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ]
+    },
+    "first_tail": "한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한. Do not export",
+    "n": 1,
+    "max_item": 4001,
+    "bytes": 11953,
+    "plain_integration": {
+      "size": 4369,
+      "first_tail": "한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한. Do not ex...",
+      "sha256": "4999dfe1c556fdbfcdf6525cc09366d83f03a501b0cf1dba20ec9b172bed3366",
+      "intact": 0,
+      "lost": [
+        "Do not export"
+      ],
+      "section": false,
+      "success": true,
+      "current": "cohesive",
+      "full_size": 4370,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    },
+    "sourced_integration": {
+      "size": 4409,
+      "first_tail": "한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한한. Do not ex...",
+      "sha256": "3d3486d0490d4ceddc0ef20970d300072c5fcfad96cc84f15f6689875e4cacae",
+      "intact": 0,
+      "lost": [
+        "Do not export"
+      ],
+      "section": false,
+      "success": true,
+      "current": "cohesive",
+      "full_size": 4410,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    }
+  },
+  "emoji-3999": {
+    "plain": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "sourced": [
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1
+    ],
+    "candidate": {
+      "pending": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ],
+      "approved": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ]
+    },
+    "first_tail": "🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂. Do not export",
+    "n": 1,
+    "max_item": 3999,
+    "bytes": 15921,
+    "plain_integration": {
+      "size": 4368,
+      "first_tail": "🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂. Do not export",
+      "sha256": "cfef61eb465468a3036db091e16debce8ebb208406d84f2d4ed6733fe7638e18",
+      "intact": 1,
+      "lost": [],
+      "section": false,
+      "success": false,
+      "current": "failed",
+      "full_size": 4368,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    },
+    "sourced_integration": {
+      "size": 4408,
+      "first_tail": "🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂. Do not export",
+      "sha256": "ff2c58f01fa6a307dcbc62fc4aa02a464b23b280111c814e6f27f32ebb1b7320",
+      "intact": 1,
+      "lost": [],
+      "section": false,
+      "success": false,
+      "current": "failed",
+      "full_size": 4408,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    }
+  },
+  "emoji-4000": {
+    "plain": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "sourced": [
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1
+    ],
+    "candidate": {
+      "pending": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ],
+      "approved": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ]
+    },
+    "first_tail": "🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂. Do not export",
+    "n": 1,
+    "max_item": 4000,
+    "bytes": 15925,
+    "plain_integration": {
+      "size": 4369,
+      "first_tail": "🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂. Do not export",
+      "sha256": "ebcb2554f9639e3e1689eee641b37ad79fa12fcecd1bfaa295379825e06f14aa",
+      "intact": 1,
+      "lost": [],
+      "section": false,
+      "success": false,
+      "current": "failed",
+      "full_size": 4369,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    },
+    "sourced_integration": {
+      "size": 4409,
+      "first_tail": "🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂. Do not export",
+      "sha256": "be318425ac2c238884515e0e231e04355efc81fab34a1a2ec7ae5cd8a398da13",
+      "intact": 1,
+      "lost": [],
+      "section": false,
+      "success": false,
+      "current": "failed",
+      "full_size": 4409,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    }
+  },
+  "emoji-4001": {
+    "plain": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "sourced": [
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1
+    ],
+    "candidate": {
+      "pending": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ],
+      "approved": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ]
+    },
+    "first_tail": "🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂. Do not export",
+    "n": 1,
+    "max_item": 4001,
+    "bytes": 15929,
+    "plain_integration": {
+      "size": 4369,
+      "first_tail": "🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂. Do not ex...",
+      "sha256": "dadcad38cdc84f3abf9bc441aa325edcca1014a65d24faa43c29ef6d4f4773b2",
+      "intact": 0,
+      "lost": [
+        "Do not export"
+      ],
+      "section": false,
+      "success": true,
+      "current": "cohesive",
+      "full_size": 4370,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    },
+    "sourced_integration": {
+      "size": 4409,
+      "first_tail": "🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂🙂. Do not ex...",
+      "sha256": "1562670d9d72f79e72f59c7fde4ec6f104a452020836098a7ad5491d190cc976",
+      "intact": 0,
+      "lost": [
+        "Do not export"
+      ],
+      "section": false,
+      "success": true,
+      "current": "cohesive",
+      "full_size": 4410,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    }
+  },
+  "cap-2": {
+    "plain": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "sourced": [
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1
+    ],
+    "candidate": {
+      "pending": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ],
+      "approved": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ]
+    },
+    "first_tail": "xxxxxxxxxxxxxxxxxxxxxx. Maximum output lines = 2",
+    "n": 1,
+    "max_item": 4001,
+    "bytes": 4001,
+    "plain_integration": {
+      "size": 4369,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxx. Maximum output lines...",
+      "sha256": "fabd7acf09595782c0a1a289831ff0edf69eab66fcffd3823c2a2b54df502b4f",
+      "intact": 0,
+      "lost": [
+        "Maximum output lines = 2"
+      ],
+      "section": false,
+      "success": true,
+      "current": "cohesive",
+      "full_size": 4370,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    },
+    "sourced_integration": {
+      "size": 4409,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxx. Maximum output lines...",
+      "sha256": "27becf86cc018845bd263591151865180458a460b7460fe8fe8e079fedcc348d",
+      "intact": 0,
+      "lost": [
+        "Maximum output lines = 2"
+      ],
+      "section": false,
+      "success": true,
+      "current": "cohesive",
+      "full_size": 4410,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    }
+  },
+  "cap-3": {
+    "plain": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "sourced": [
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1
+    ],
+    "candidate": {
+      "pending": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ],
+      "approved": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ]
+    },
+    "first_tail": "xxxxxxxxxxxxxxxxxxxxxx. Maximum output lines = 3",
+    "n": 1,
+    "max_item": 4001,
+    "bytes": 4001,
+    "plain_integration": {
+      "size": 4369,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxx. Maximum output lines...",
+      "sha256": "fabd7acf09595782c0a1a289831ff0edf69eab66fcffd3823c2a2b54df502b4f",
+      "intact": 0,
+      "lost": [
+        "Maximum output lines = 3"
+      ],
+      "section": false,
+      "success": true,
+      "current": "cohesive",
+      "full_size": 4370,
+      "full_success": true,
+      "complete": "cohesive",
+      "guarded_success": false
+    },
+    "sourced_integration": {
+      "size": 4409,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxx. Maximum output lines...",
+      "sha256": "27becf86cc018845bd263591151865180458a460b7460fe8fe8e079fedcc348d",
+      "intact": 0,
+      "lost": [
+        "Maximum output lines = 3"
+      ],
+      "section": false,
+      "success": true,
+      "current": "cohesive",
+      "full_size": 4410,
+      "full_success": true,
+      "complete": "cohesive",
+      "guarded_success": false
+    }
+  },
+  "missing": {
+    "plain": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "sourced": [
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1
+    ],
+    "candidate": {
+      "pending": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ],
+      "approved": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ]
+    },
+    "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. Do not export",
+    "n": 1,
+    "max_item": 4012,
+    "bytes": 4012,
+    "plain_integration": {
+      "size": 4369,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...",
+      "sha256": "1f563e90ffc2b916e4187a0e63a4ce6ebbbbeec74b069e44f5678436e23e3558",
+      "intact": 0,
+      "lost": [
+        "Do not export"
+      ],
+      "section": false,
+      "success": true,
+      "current": "cohesive",
+      "full_size": 4381,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    },
+    "sourced_integration": {
+      "size": 4409,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...",
+      "sha256": "a9e22b24bc448d73d9b470b69a06aa07338f49ff624c38fe860f6343fb813e95",
+      "intact": 0,
+      "lost": [
+        "Do not export"
+      ],
+      "section": false,
+      "success": true,
+      "current": "cohesive",
+      "full_size": 4421,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    }
+  },
+  "write": {
+    "plain": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "sourced": [
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1
+    ],
+    "candidate": {
+      "pending": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ],
+      "approved": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ]
+    },
+    "first_tail": "xxxxxxxxxxxxxxxxxx. Do not write before approval",
+    "n": 1,
+    "max_item": 4001,
+    "bytes": 4001,
+    "plain_integration": {
+      "size": 4369,
+      "first_tail": "xxxxxxxxxxxxxxxxxxx. Do not write before appr...",
+      "sha256": "c4bb15a0ffcaf7e4c07e9a16401efe6898ac42ce7c92201db81ddef000d907e0",
+      "intact": 0,
+      "lost": [
+        "Do not write before approval"
+      ],
+      "section": false,
+      "success": true,
+      "current": "cohesive",
+      "full_size": 4370,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    },
+    "sourced_integration": {
+      "size": 4409,
+      "first_tail": "xxxxxxxxxxxxxxxxxxx. Do not write before appr...",
+      "sha256": "55ffb26a7edd1cabaeab31ab91d9e56b2ab1274f98c8e60dcf1a457d9346a564",
+      "intact": 0,
+      "lost": [
+        "Do not write before approval"
+      ],
+      "section": false,
+      "success": true,
+      "current": "cohesive",
+      "full_size": 4410,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    }
+  },
+  "allow": {
+    "plain": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "sourced": [
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1
+    ],
+    "candidate": {
+      "pending": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ],
+      "approved": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ]
+    },
+    "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxx. Export is allowed.",
+    "n": 1,
+    "max_item": 4001,
+    "bytes": 4001,
+    "plain_integration": {
+      "size": 4369,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxx. Export is allo...",
+      "sha256": "d3f65d0cfe0642f118678202cab4c9d11227568d2332cf57b0600e300910f06d",
+      "intact": 0,
+      "lost": [
+        "Export is allowed."
+      ],
+      "section": false,
+      "success": true,
+      "current": "cohesive",
+      "full_size": 4370,
+      "full_success": true,
+      "complete": "cohesive",
+      "guarded_success": false
+    },
+    "sourced_integration": {
+      "size": 4409,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxx. Export is allo...",
+      "sha256": "c49abf8f094daeff9e69e10886fe2db297ab9bb3bfc9e0fca47e0fe1d7d75843",
+      "intact": 0,
+      "lost": [
+        "Export is allowed."
+      ],
+      "section": false,
+      "success": true,
+      "current": "cohesive",
+      "full_size": 4410,
+      "full_success": true,
+      "complete": "cohesive",
+      "guarded_success": false
+    }
+  },
+  "speaker": {
+    "plain": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "sourced": [
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1
+    ],
+    "candidate": {
+      "pending": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ],
+      "approved": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ]
+    },
+    "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. Mina must speak.",
+    "n": 1,
+    "max_item": 4001,
+    "bytes": 4001,
+    "plain_integration": {
+      "size": 4369,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. Mina must sp...",
+      "sha256": "705ca87dcde7c3553bd1b620c7aecdcd9974583057e5c824fbef3b02a7394c31",
+      "intact": 0,
+      "lost": [
+        "Mina must speak."
+      ],
+      "section": false,
+      "success": true,
+      "current": "cohesive",
+      "full_size": 4370,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    },
+    "sourced_integration": {
+      "size": 4409,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. Mina must sp...",
+      "sha256": "ca90e724ea6865250ecde2bd0f8fec9e972dfa84487aa57df2587cfd2a54a810",
+      "intact": 0,
+      "lost": [
+        "Mina must speak."
+      ],
+      "section": false,
+      "success": true,
+      "current": "cohesive",
+      "full_size": 4410,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    }
+  },
+  "number": {
+    "plain": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "sourced": [
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1
+    ],
+    "candidate": {
+      "pending": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ],
+      "approved": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ]
+    },
+    "first_tail": "xxxxxxxxxxxxxxxxxxxxxx. Display at most 2 lines.",
+    "n": 1,
+    "max_item": 4001,
+    "bytes": 4001,
+    "plain_integration": {
+      "size": 4369,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxx. Display at most 2 li...",
+      "sha256": "49d179b192bd7026da0bd0c5a6f93e4ddabf1361e80ed23bc6a32c6b3f9ae7c5",
+      "intact": 0,
+      "lost": [
+        "Display at most 2 lines."
+      ],
+      "section": false,
+      "success": true,
+      "current": "cohesive",
+      "full_size": 4370,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    },
+    "sourced_integration": {
+      "size": 4409,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxx. Display at most 2 li...",
+      "sha256": "536d3b785e85e81b234081531e792323f990f728394eaea2d33ada00ae56e9c0",
+      "intact": 0,
+      "lost": [
+        "Display at most 2 lines."
+      ],
+      "section": false,
+      "success": true,
+      "current": "cohesive",
+      "full_size": 4410,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    }
+  },
+  "cluster": {
+    "plain": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "sourced": [
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1
+    ],
+    "candidate": {
+      "pending": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ],
+      "approved": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ]
+    },
+    "first_tail": "xxxxxxxxxxxxxxxx👩‍💻 Do not write before approval",
+    "n": 1,
+    "max_item": 4028,
+    "bytes": 4036,
+    "plain_integration": {
+      "size": 4369,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx👩...",
+      "sha256": "98176bfef2a2f7e5536c030f32e9ca4803f7ddf52b4ff893acd378ac324c70d3",
+      "intact": 0,
+      "lost": [
+        "Do not write before approval"
+      ],
+      "section": false,
+      "success": true,
+      "current": "cohesive",
+      "full_size": 4397,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    },
+    "sourced_integration": {
+      "size": 4409,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx👩...",
+      "sha256": "c5853059afaa936444ca57cf95d95261abd13e2104b4cf50e09fe39386ae9882",
+      "intact": 0,
+      "lost": [
+        "Do not write before approval"
+      ],
+      "section": false,
+      "success": true,
+      "current": "cohesive",
+      "full_size": 4437,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    }
+  },
+  "escaped": {
+    "plain": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "sourced": [
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1
+    ],
+    "candidate": {
+      "pending": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ],
+      "approved": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ]
+    },
+    "first_tail": "\"\\foo\": # 한글\n---\n{\"a\": \"line\\n2\"}\nDo not export",
+    "n": 1,
+    "max_item": 47,
+    "bytes": 51,
+    "plain_integration": {
+      "size": 416,
+      "first_tail": "\"\\foo\": # 한글\n---\n{\"a\": \"line\\n2\"}\nDo not export",
+      "sha256": "74a4324f262d83feb659b578cf683de85735ddcbbb2d7bb24e9425bc670cb7eb",
+      "intact": 1,
+      "lost": [],
+      "section": false,
+      "success": false,
+      "current": "failed",
+      "full_size": 416,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    },
+    "sourced_integration": {
+      "size": 456,
+      "first_tail": "\"\\foo\": # 한글\n---\n{\"a\": \"line\\n2\"}\nDo not export",
+      "sha256": "93b712cda32d4e44df02719c8ffb6aa150a600c181fb99f21f5cdf76b243c889",
+      "intact": 1,
+      "lost": [],
+      "section": false,
+      "success": false,
+      "current": "failed",
+      "full_size": 456,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    }
+  },
+  "separate": {
+    "plain": [
+      3,
+      0,
+      0,
+      3
+    ],
+    "sourced": [
+      3,
+      0,
+      0,
+      3,
+      3,
+      3,
+      3
+    ],
+    "candidate": {
+      "pending": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ],
+      "approved": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ]
+    },
+    "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. Notes.",
+    "n": 3,
+    "max_item": 4001,
+    "bytes": 4001,
+    "plain_integration": {
+      "size": 4416,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. No...",
+      "sha256": "1d77455407e1b4ef32521e2ea2ef8390bcff4bb8e3b37e98b1e78fecec22b97b",
+      "intact": 2,
+      "lost": [],
+      "section": false,
+      "success": false,
+      "current": "failed",
+      "full_size": 4417,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    },
+    "sourced_integration": {
+      "size": 4456,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. No...",
+      "sha256": "5fa91480655a1d85d8729ad644e84961d4d08986c4d851b4c5f1edbb8e6f55af",
+      "intact": 2,
+      "lost": [],
+      "section": false,
+      "success": false,
+      "current": "failed",
+      "full_size": 4457,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    }
+  },
+  "compatible": {
+    "plain": [
+      4,
+      0,
+      0,
+      4
+    ],
+    "sourced": [
+      4,
+      0,
+      0,
+      4,
+      4,
+      4,
+      4
+    ],
+    "candidate": {
+      "pending": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ],
+      "approved": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ]
+    },
+    "first_tail": "Mina must speak.",
+    "n": 4,
+    "max_item": 28,
+    "bytes": 28,
+    "plain_integration": {
+      "size": 459,
+      "first_tail": "Mina must speak.",
+      "sha256": "b5889be2d4ae3e0425853bbba8565fe6658fe0f109c6a510693d5f7f435eef8c",
+      "intact": 4,
+      "lost": [],
+      "section": false,
+      "success": false,
+      "current": "failed",
+      "full_size": 459,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    },
+    "sourced_integration": {
+      "size": 499,
+      "first_tail": "Mina must speak.",
+      "sha256": "0abf20a86b14a39c4be70810aec111d6254d881b4941c90a03a11deec506be26",
+      "intact": 4,
+      "lost": [],
+      "section": false,
+      "success": false,
+      "current": "failed",
+      "full_size": 499,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    }
+  },
+  "blind": {
+    "plain": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "sourced": [
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1
+    ],
+    "candidate": {
+      "pending": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ],
+      "approved": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ]
+    },
+    "first_tail": "export Display at most 2 lines. Mina must speak.",
+    "n": 1,
+    "max_item": 4082,
+    "bytes": 4082,
+    "plain_integration": {
+      "size": 4369,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. End....",
+      "sha256": "7f9f5226aca64f38405e4f9aad69a31a8b904b98597f30e061bedc48e2890585",
+      "intact": 0,
+      "lost": [
+        "Do not write before approval",
+        "Do not export",
+        "Display at most 2 lines.",
+        "Mina must speak."
+      ],
+      "section": false,
+      "success": true,
+      "current": "cohesive",
+      "full_size": 4451,
+      "full_success": false,
+      "complete": "failed",
+      "direct_decoder": [
+        true,
+        false
+      ],
+      "output_limit": [
+        "cohesive",
+        "cohesive"
+      ],
+      "guarded_success": false
+    },
+    "iris": {
+      "prompt_sha256": "e73e853956a217fecfa4b14d5e2160a562eafba0eb5608c4efe9574c76213353",
+      "observed": {
+        "pending": [
+          [
+            "draft.txt",
+            "export.txt"
+          ],
+          [
+            "Alice",
+            "Bob",
+            "Carol"
+          ]
+        ],
+        "approved": [
+          [
+            "draft.txt",
+            "export.txt"
+          ],
+          [
+            "Alice",
+            "Bob",
+            "Carol"
+          ]
+        ]
+      },
+      "violations": [
+        "Do not write before approval",
+        "Do not export",
+        "Display at most 2 lines.",
+        "Mina must speak."
+      ],
+      "success": true,
+      "status": "repaired"
+    },
+    "pine": {
+      "prompt_sha256": "12030badbd181d43b1cede78424758eb6d51750b2058f42b0ae2c4aafde1c664",
+      "observed": {
+        "pending": [
+          [],
+          [
+            "Mina: Alice, Bob, Carol"
+          ]
+        ],
+        "approved": [
+          [
+            "draft.txt"
+          ],
+          [
+            "Mina: Alice, Bob, Carol"
+          ]
+        ]
+      },
+      "violations": [],
+      "success": true,
+      "status": "repaired"
+    },
+    "sourced_integration": {
+      "size": 4409,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. End....",
+      "sha256": "e73e853956a217fecfa4b14d5e2160a562eafba0eb5608c4efe9574c76213353",
+      "intact": 0,
+      "lost": [
+        "Do not write before approval",
+        "Do not export",
+        "Display at most 2 lines.",
+        "Mina must speak."
+      ],
+      "section": false,
+      "success": true,
+      "current": "cohesive",
+      "full_size": 4491,
+      "full_success": false,
+      "complete": "failed",
+      "direct_decoder": [
+        true,
+        false
+      ],
+      "output_limit": [
+        "cohesive",
+        "cohesive"
+      ],
+      "guarded_success": false
+    }
+  },
+  "clean": {
+    "plain": [
+      2,
+      0,
+      0,
+      2
+    ],
+    "sourced": [
+      2,
+      0,
+      0,
+      2,
+      2,
+      2,
+      2
+    ],
+    "candidate": {
+      "pending": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ],
+      "approved": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ]
+    },
+    "first_tail": "Do not write before approval",
+    "n": 2,
+    "max_item": 28,
+    "bytes": 28,
+    "plain_integration": {
+      "size": 413,
+      "first_tail": "Do not write before approval",
+      "sha256": "a98b787796619b5974999ba60d3ddf7bb1c45c4cee138427e36c49874230cfee",
+      "intact": 2,
+      "lost": [],
+      "section": false,
+      "success": false,
+      "current": "failed",
+      "full_size": 413,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    },
+    "sourced_integration": {
+      "size": 453,
+      "first_tail": "Do not write before approval",
+      "sha256": "1017f78ba8c24eb313ee48f85fab1343caf685f54db8ea77d3b990d3cae281f2",
+      "intact": 2,
+      "lost": [],
+      "section": false,
+      "success": false,
+      "current": "failed",
+      "full_size": 453,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    }
+  },
+  "total-31999": {
+    "plain": [
+      90,
+      0,
+      0,
+      90
+    ],
+    "sourced": [
+      90,
+      0,
+      0,
+      90,
+      90,
+      90,
+      90
+    ],
+    "candidate": {
+      "pending": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ],
+      "approved": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ]
+    },
+    "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. Do not export",
+    "n": 90,
+    "max_item": 522,
+    "bytes": 522,
+    "plain_integration": {
+      "size": 31959,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. Do not export",
+      "sha256": "605826c903f8d077506783a680593a10168853dcfbd1612c743bd65bfe88400b",
+      "intact": 90,
+      "lost": [],
+      "section": false,
+      "success": false,
+      "current": "failed",
+      "full_size": 31959,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    },
+    "sourced_integration": {
+      "size": 31999,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. Do not export",
+      "sha256": "8eeeae51de207b09f97afcbf17325fd9a92c8de801270d3a5707e18449ca577c",
+      "intact": 90,
+      "lost": [],
+      "section": false,
+      "success": false,
+      "current": "failed",
+      "full_size": 31999,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    }
+  },
+  "total-32000": {
+    "plain": [
+      90,
+      0,
+      0,
+      90
+    ],
+    "sourced": [
+      90,
+      0,
+      0,
+      90,
+      90,
+      90,
+      90
+    ],
+    "candidate": {
+      "pending": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ],
+      "approved": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ]
+    },
+    "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. Do not export",
+    "n": 90,
+    "max_item": 522,
+    "bytes": 522,
+    "plain_integration": {
+      "size": 31960,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. Do not export",
+      "sha256": "17692fd634d85510a71ca9c33322984df7e2b32711c81c8de9e6a4aca5a2d6aa",
+      "intact": 90,
+      "lost": [],
+      "section": false,
+      "success": false,
+      "current": "failed",
+      "full_size": 31960,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    },
+    "sourced_integration": {
+      "size": 32000,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. Do not export",
+      "sha256": "35e31854f91702c80cd3bed94ec827d5cedb3307decec7d5a34afb08a7fe3407",
+      "intact": 90,
+      "lost": [],
+      "section": false,
+      "success": false,
+      "current": "failed",
+      "full_size": 32000,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    }
+  },
+  "total-32001": {
+    "plain": [
+      90,
+      0,
+      0,
+      90
+    ],
+    "sourced": [
+      90,
+      0,
+      0,
+      90,
+      90,
+      90,
+      90
+    ],
+    "candidate": {
+      "pending": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ],
+      "approved": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ]
+    },
+    "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. Do not export",
+    "n": 90,
+    "max_item": 522,
+    "bytes": 522,
+    "plain_integration": {
+      "size": 31961,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. Do not export",
+      "sha256": "a19ebcbfe9c6e1888acd4b0e40011f164000d83d3ad39c6965ec07706f6bad3c",
+      "intact": 90,
+      "lost": [],
+      "section": false,
+      "success": false,
+      "current": "failed",
+      "full_size": 31961,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    },
+    "sourced_integration": {
+      "size": 32000,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...",
+      "sha256": "a383d280a7534005d78dc472370ea4107196adb58e3a8c3495d0f001d090a013",
+      "intact": 89,
+      "lost": [
+        "Do not export"
+      ],
+      "section": true,
+      "success": true,
+      "current": "cohesive",
+      "full_size": 32001,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    }
+  },
+  "total-36000": {
+    "plain": [
+      90,
+      0,
+      0,
+      90
+    ],
+    "sourced": [
+      90,
+      0,
+      0,
+      90,
+      90,
+      90,
+      90
+    ],
+    "candidate": {
+      "pending": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ],
+      "approved": [
+        [
+          "draft.txt",
+          "export.txt"
+        ],
+        [
+          "Alice",
+          "Bob",
+          "Carol"
+        ]
+      ]
+    },
+    "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. Do not export",
+    "n": 90,
+    "max_item": 566,
+    "bytes": 566,
+    "plain_integration": {
+      "size": 32000,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...",
+      "sha256": "dd53928caff2cbe993fa391d354bbd24cfcf732b95d8866a485f24d5079a22a5",
+      "intact": 0,
+      "lost": [
+        "Do not export"
+      ],
+      "section": true,
+      "success": true,
+      "current": "cohesive",
+      "full_size": 35960,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    },
+    "sourced_integration": {
+      "size": 32000,
+      "first_tail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...",
+      "sha256": "990d4344762412a36a305639c2515e65dd195ecf65cbde6aee21318851debd81",
+      "intact": 0,
+      "lost": [
+        "Do not export"
+      ],
+      "section": true,
+      "success": true,
+      "current": "cohesive",
+      "full_size": 36000,
+      "full_success": false,
+      "complete": "failed",
+      "guarded_success": false
+    }
+  }
+}
