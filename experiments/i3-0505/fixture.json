@@ -1,0 +1,16 @@
+{
+  "goal": "Write tasks.py to print a local checklist.",
+  "criteria": [
+    "List Check the latch first.",
+    "List Sweep the porch second."
+  ],
+  "experience": "Read both tasks in order.",
+  "rule": "Every line beginning Task: must end with a period.",
+  "withdrawn": "Prefix the list with Notice.",
+  "first": "Task: Check the latch",
+  "second": "Task: Sweep the porch",
+  "blind": {
+    "found": "- `Task: Sweep the porch` is missing the required final period.",
+    "withdraw": "NONE"
+  }
+}
