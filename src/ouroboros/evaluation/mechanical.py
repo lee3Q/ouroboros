@@ -11,6 +11,7 @@ The MechanicalVerifier is stateless and produces immutable results.
 """
 
 import asyncio
+from collections.abc import Iterator
 import contextlib
 from dataclasses import dataclass
 import os
@@ -302,7 +303,50 @@ def parse_coverage_from_output(output: str) -> float | None:
             or (unicodedata.category(char) not in {"Cc", "Cf"} and char != "\ufffd")
         )
 
-    for row in output.splitlines():
+    def markdown_rows(text: str) -> Iterator[tuple[str, bool]]:
+        """Exempt only an intact sales total inside a contiguous, delimited table."""
+        expecting_rule = in_sales = False
+        fence = ""
+        for row in text.splitlines():
+            stripped = row.strip(" \t")
+            if fence:
+                if stripped.startswith(fence) and not stripped.strip(fence[0]):
+                    fence = ""
+            elif marker := re.match(r"`{3,}|~{3,}", stripped):
+                fence = marker[0]
+            elif stripped.startswith("|") and stripped.endswith("|") and stripped.count("|") == 5:
+                cells = [cell.strip(" \t").casefold() for cell in stripped[1:-1].split("|")]
+                if expecting_rule and all(re.fullmatch(r":?-{3,}:?", cell) for cell in cells):
+                    expecting_rule, in_sales = False, True
+                    yield row, False
+                    continue
+                if in_sales and re.fullmatch(markdown_total, stripped):
+                    in_sales = False
+                    yield row, True
+                    continue
+                if (
+                    in_sales
+                    and cells[0]
+                    and cells[0].strip("*_ ") not in {"total", "합계", "총계"}
+                    and all(cell.isdecimal() for cell in cells[1:3])
+                    and re.fullmatch(r"\d+(?:\.\d+)?%", cells[3])
+                ):
+                    yield row, False
+                    continue
+                # A new header replaces the previous table even without a blank line.
+                expecting_rule = (
+                    cells[0] in {"item", "product", "region", "항목", "제품", "지역"}
+                    and set(cells[1:3])
+                    in ({"sales", "cost"}, {"revenue", "cost"}, {"매출", "비용"})
+                    and cells[3] in {"margin", "margin %", "이익률", "마진율"}
+                )
+                in_sales = False
+                yield row, False
+                continue
+            expecting_rule = in_sales = False
+            yield row, False
+
+    for row, sales_total in markdown_rows(output):
         uncolored = detection_text(row)
         if uncolored != row and (
             re.match(r"[ \t]*TOTAL\b", uncolored)
@@ -313,7 +357,7 @@ def parse_coverage_from_output(output: str) -> float | None:
             return None
         if (
             re.match(jest_coverage, uncolored, re.IGNORECASE)
-            or re.match(markdown_total, uncolored)
+            or (not sales_total and re.match(markdown_total, uncolored))
             or re.match(tarpaulin_coverage, uncolored, re.IGNORECASE)
             or re.fullmatch(bare_coverage, uncolored)
             or re.fullmatch(lcov, uncolored)
@@ -331,10 +375,15 @@ def parse_coverage_from_output(output: str) -> float | None:
     import json
 
     streams: dict[str, str] = {}
+    interrupted: set[str] = set()
     stream_size = 0
     event_count = 0
     for row in output.splitlines():
         if not row.lstrip().startswith("{"):
+            # Keep joining fragments for refusal detection, but never infer a
+            # sales table across a break in JSON output (including stderr).
+            if not row.strip():
+                interrupted.update(streams)
             continue
         # Unparseable or oversized JSON-shaped output must not hide another
         # coverage dialect beside a seemingly supported measurement.
@@ -373,12 +422,12 @@ def parse_coverage_from_output(output: str) -> float | None:
             or re.match(candidate_pattern, line, re.IGNORECASE)
             or re.match(go_coverage, line, re.IGNORECASE)
             or re.match(jest_coverage, line, re.IGNORECASE)
-            or re.match(markdown_total, line)
+            or ((not sales_total or package in interrupted) and re.match(markdown_total, line))
             or re.match(tarpaulin_coverage, line, re.IGNORECASE)
             or re.fullmatch(bare_coverage, line)
             or re.fullmatch(lcov, line)
             or re.search(xml_coverage, line, re.IGNORECASE)
-            for row in streams[package].splitlines()
+            for row, sales_total in markdown_rows(streams[package])
             for line in (re.sub(r"\x1b\[[0-9;]{0,32}m", "", row), detection_text(row))
         ):
             return None
@@ -567,8 +616,11 @@ class MechanicalVerifier:
             # Do not let a trusted-looking stdout row mask a conflicting or
             # unreadable coverage report emitted on stderr. A stderr-only row
             # does not become new positive evidence through this cross-check.
+            # A blank line prevents a table on stdout from owning a stderr row.
             if coverage is not None and cmd_result.stderr:
-                combined = parse_coverage_from_output(cmd_result.stdout + "\n" + cmd_result.stderr)
+                combined = parse_coverage_from_output(
+                    cmd_result.stdout + "\n\n" + cmd_result.stderr
+                )
                 if combined != coverage:
                     coverage = None
             if coverage is None and self.config.coverage_threshold != 0.0:

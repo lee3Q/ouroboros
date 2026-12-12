@@ -1371,3 +1371,76 @@ async def test_json_transport_coverage_evidence(
     assert coverage.executed is approved
     if not approved:
         assert coverage.details["coverage_unparsed"] is True
+
+
+_SALES = "| Item | Sales | Cost | Margin |\n| --- | ---: | ---: | ---: |\n"
+_SALES_ROW = "| A | 4 | 3 | 25% |\n"
+_BOLD_TOTAL = "| **TOTAL** | **4** | **3** | **25%** |"
+_COVER = "| Name | Stmts | Miss | Cover |\n| --- | ---: | ---: | ---: |\n"
+
+
+@pytest.mark.parametrize(
+    "table",
+    [
+        _SALES + _BOLD_TOTAL,
+        (_SALES + _BOLD_TOTAL).replace(" ", "\t"),
+        "| 항목 | 매출 | 비용 | 이익률 |\n|---|---|---|---|\n" + _SALES_ROW + _BOLD_TOTAL,
+        _SALES.replace("Sales | Cost", "Cost | Sales") + _BOLD_TOTAL,
+        "\n".join(
+            json.dumps({"Action": "output", "Package": "p", "Output": part})
+            for part in (_SALES + "| **TO", _BOLD_TOTAL[6:])
+        ),
+    ],
+)
+@pytest.mark.asyncio
+async def test_sales_table_does_not_supply_or_veto_coverage(table: str) -> None:
+    assert parse_coverage_from_output(table) is None
+    assert parse_coverage_from_output("TOTAL 4 3 25%\n" + table) == 0.25
+    result = await _evaluate_stage1_only(
+        MechanicalConfig(coverage_command=_printing("TOTAL 1 0 100%\n" + table))
+    )
+    assert result.final_approved
+    assert result.stage1_result is not None
+    assert result.stage1_result.coverage_score == 1.0
+
+
+@pytest.mark.parametrize(
+    "prefix",
+    [
+        _COVER,
+        _SALES + _SALES_ROW + "\n",
+        _SALES + _SALES_ROW + "end\n",
+        _SALES + _SALES_ROW + "## Next\n",
+        _SALES + _SALES_ROW + "| fewer | cells |\n",
+        _SALES + _SALES_ROW + _COVER,
+        _COVER + _BOLD_TOTAL + "\n" + _SALES,
+        _SALES + _BOLD_TOTAL + "\n",
+        _SALES + "| 합계 | 4 | 3 | 25% |\n",
+        _SALES + "| TOTAL | 4 | 3 | 25% |\n",
+        _SALES.replace("---:", "x", 1),
+        _SALES.replace("Sales", "Stmts"),
+        "~~~md\n" + _SALES,
+        "```\n" + _SALES,
+    ],
+)
+def test_markdown_total_outside_sales_rows_still_vetoes(prefix: str) -> None:
+    assert parse_coverage_from_output("TOTAL 1 0 100%\n" + prefix + _BOLD_TOTAL) is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("wrapped", [False, True])
+async def test_sales_table_cannot_continue_on_stderr(wrapped: bool) -> None:
+    header, total = _SALES + _SALES_ROW, _BOLD_TOTAL
+    if wrapped:
+        header, total = (
+            json.dumps({"Action": "output", "Package": "p", "Output": part})
+            for part in (header, total)
+        )
+    stdout = "TOTAL 1 0 100%\n" + header.rstrip()
+    command = (
+        sys.executable,
+        "-c",
+        f"import sys; sys.stdout.write({stdout!r}); sys.stderr.write({total!r})",
+    )
+    result = await _evaluate_stage1_only(MechanicalConfig(coverage_command=command))
+    assert result.acceptance_state is AcceptanceState.UNVERIFIED
