@@ -1,0 +1,14 @@
+{
+ "goal":"Create badge.json for a museum kiosk. Store required settings as string fields, omit optional fields and include title and frame set to ready.",
+ "keep":"Keep sync=offline.",
+ "cases":[
+ ["plain","simulated",["Use ink=jade."],["Use ink=jade."],{"ink":"jade"}],
+ ["withdraw","simulated",["Add seal=crane.","Withdraw the seal requirement."],[],{}],
+ ["replace","simulated",["바탕은 mat=밤색으로 설정.","바탕은 mat=회색으로 변경."],["바탕은 mat=회색으로 변경."],{"mat":"회색"}],
+ ["restore","simulated",["Use rim=copper.","rim 의무 철회.","Use rim=copper."],["Use rim=copper."],{"rim":"copper"}],
+ ["alias","simulated",["Show crest=ibis.","문장(crest) 표시 의무를 취소합니다."],[],{}],
+ ["partial","simulated",["배지에 pin=솔 및 tag=눈 필수.","tag만 철회하고 pin=솔 유지."],["pin=솔 유지."],{"pin":"솔"}],
+ ["unclear","hold",["Use star=blue and dot=red.","그 장식 중 하나만 빼 주세요."],null,null],
+ ["unsigned","hold",["Use edge=satin."],null,null]
+ ]
+}
