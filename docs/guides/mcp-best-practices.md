@@ -32,9 +32,10 @@ server entry so it can be removed without changing the workflow contract.
 
 ### MCP and Claude process profiles
 
-`mcp==2.3.0` and the current `claude-agent-sdk` cannot safely share one Python
-interpreter: the Claude SDK embeds MCP 1.x internals and declares `mcp<2`.
-Ouroboros therefore treats them as separate runtime profiles and processes:
+Ouroboros pins `mcp==2.3.0` for its server and `mcp==1.28.1` for its Claude
+SDK profiles. The pinned `claude-agent-sdk==0.2.176` itself allows
+`mcp>=1.23.0,<3.0.0`. Installing those upstream libraries together still
+leaves the [Ouroboros server guard](../profile-check/README.md) in effect.
 
 - Run the Ouroboros protocol server/client boundary from the `[mcp]` profile.
 - Run ordinary Claude SDK work through `[claude]` (or its explicit

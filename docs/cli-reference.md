@@ -1634,7 +1634,7 @@ Other selected runtimes, `--runtime none`, and `--dry-run` skip this query.
 > install cannot prove its requested extras, it exits without changing
 > anything and asks you to reinstall with the exact original profile.
 >
-> The `[claude]` extra is never combined with or substituted for `[mcp]` — the Claude Agent SDK embeds MCP 1.x while the protocol server requires MCP 2. MCP hosts launch their own isolated `ouroboros-ai[mcp]` process via `uvx`/`pipx run`.
+> The `[claude]` extra is never combined with or substituted for `[mcp]` — Ouroboros pins MCP 1.x for its SDK profile and MCP 2 for its protocol server. MCP hosts launch their own isolated `ouroboros-ai[mcp]` process via `uvx`/`pipx run`.
 
 ---
 
