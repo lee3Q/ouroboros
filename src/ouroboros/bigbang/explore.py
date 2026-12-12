@@ -524,18 +524,24 @@ def _has_git_metadata(root: Path) -> bool:
     return git_dir.is_dir() and (git_dir / "HEAD").is_file()
 
 
-def detect_brownfield(cwd: str | Path) -> bool:
+def detect_brownfield(cwd: str | Path, *, include_documentation: bool = False) -> bool:
     """Detect whether a directory is a brownfield project.
 
     A recognised config file is sufficient. In a valid Git checkout, ignore
     hidden root entries and starter documentation so the first interview
     question does not assume there is existing code to preserve (#3074).
+    Callers validating an explicit project selection can count documentation
+    as project content without assuming it implements any behavior.
     """
     try:
         root = Path(cwd)
         if any((root / name).exists() for name in _CONFIG_FILES):
             return True
-        return _has_git_metadata(root) and _has_project_content(root)
+        if not _has_git_metadata(root):
+            return False
+        if include_documentation:
+            return any(not entry.name.startswith(".") for entry in root.iterdir())
+        return _has_project_content(root)
     except OSError:
         return False
 

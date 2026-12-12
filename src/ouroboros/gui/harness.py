@@ -1556,7 +1556,8 @@ def _interview_project(choice: object, cwd: str) -> str:
         )
     from ouroboros.bigbang.explore import detect_brownfield
 
-    if not detect_brownfield(cwd):
+    # A user can explicitly choose a documentation repository as interview context.
+    if not detect_brownfield(cwd, include_documentation=True):
         raise Refusal(
             "not_a_project",
             f"{cwd} has no git repository or project manifest, so the interview cannot "
