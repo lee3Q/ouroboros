@@ -282,6 +282,43 @@ def _sdk_tool_error(error: object) -> Exception:
     )
 
 
+def _validate_sdk_schema(schema: Mapping[str, Any], value: Any, *, output: bool = False) -> None:
+    """Keep rejected instances and dynamic object keys out of SDK replies and logs."""
+    from jsonschema import Draft202012Validator, ValidationError
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    # The SDK renders str(exc). Inspect the first error without raising it
+    # so the original diagnostic never appears in an exception chain.
+    error = next(Draft202012Validator(schema).iter_errors(value), None)
+    if error is None:
+        return
+
+    path = "$"
+    node: Any = schema
+    for part in error.absolute_path:
+        if isinstance(part, int):
+            path += f"[{part}]"
+            node = node.get("items", {}) if isinstance(node, dict) else {}
+        else:
+            properties = node.get("properties", {}) if isinstance(node, dict) else {}
+            path += f".{part}" if part in properties else ".*"
+            node = properties.get(part, {})
+
+    keyword = error.validator or "schema"
+    if keyword == "required":
+        missing = next(key for key in error.validator_value if key not in error.instance)
+        path += f".{missing}"
+    direction = "Output" if output else "Input"
+    message = f"{direction} schema validation failed ({keyword}) at {path}"
+    if keyword == "type":
+        message += f": value is not of type {error.validator_value!r}"
+    if output:
+        # An invalid handler result is a server fault. Keep its traceback,
+        # but never attach the handler's structured content to the exception.
+        raise ValidationError(message, validator=keyword)
+    raise ToolError(message)
+
+
 async def call_sdk_tool(
     adapter: MCPServerAdapter,
     name: str,
@@ -300,8 +337,6 @@ async def call_sdk_tool(
     completed request whose outcome was a logical error. As there, only an
     input-required result is passed as ``blocked``.
     """
-    from jsonschema import Draft202012Validator
-
     from ouroboros.mcp.sdk_mapping import tool_result_to_sdk
     from ouroboros.mcp.server.adapter import _validate_parameter_constraints
     from ouroboros.mcp.server.auth import current_auth_context
@@ -325,7 +360,7 @@ async def call_sdk_tool(
         if set(arguments) == {"kwargs"} and isinstance(arguments.get("kwargs"), dict):
             arguments = arguments["kwargs"]
         _validate_parameter_constraints(definition.parameters, arguments)
-        Draft202012Validator(definition.to_input_schema()).validate(arguments)
+        _validate_sdk_schema(definition.to_input_schema(), arguments)
         # The private impl skips call_tool's observer wrapper: this SDK path
         # owns the one request-outcome event itself (no double counting).
         # On a token-protected network bind the SDK already verified the bearer
@@ -343,7 +378,7 @@ async def call_sdk_tool(
             raise _sdk_tool_error(result.error)
         value = result.value
         if definition.output_schema is not None:
-            Draft202012Validator(definition.output_schema).validate(value.structured_content)
+            _validate_sdk_schema(definition.output_schema, value.structured_content, output=True)
         response = tool_result_to_sdk(value)
     except BaseException as exc:
         usage_telemetry.capture_tool_call(

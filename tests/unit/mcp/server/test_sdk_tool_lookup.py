@@ -225,12 +225,32 @@ _CASES: list[tuple[Any, dict[str, Any]]] = [
 async def test_call_sdk_tool_matches_list_tools_scan_reference(
     name: Any, arguments: dict[str, Any]
 ) -> None:
-    """Same response or exception, same telemetry, same dispatch as the old scan."""
+    """Only schema diagnostics change. Keep dispatch and telemetry identical."""
+    from jsonschema import ValidationError
+    from mcp.server.mcpserver.exceptions import ToolError
+
     from ouroboros.mcp.telemetry_boundary import call_sdk_tool
 
     expected = await _outcome(_reference_call_sdk_tool, name, arguments)
     actual = await _outcome(call_sdk_tool, name, arguments)
 
+    if expected[:2] == ("raised", ValidationError):
+        assert actual[3:] == expected[3:]  # same telemetry and dispatch
+        if name == "probe_output":
+            assert actual[:3] == (
+                "raised",
+                ValidationError,
+                "Output schema validation failed (type) at $.approved: value is not of type 'boolean'",
+            )
+        else:
+            assert actual[:3] == (
+                "raised",
+                ToolError,
+                "Input schema validation failed (type) at $.input: value is not of type 'string'"
+                if arguments
+                else "Input schema validation failed (required) at $.input",
+            )
+        return
     assert actual == expected
 
 
@@ -327,3 +347,20 @@ async def test_production_registry_keys_equal_definition_names(
         scanned = next((item for item in listed if item.name == name), None)
         by_key = registry[name].definition if name in registry else None
         assert by_key == scanned
+
+
+def test_dynamic_property_name_is_not_a_diagnostic_path():
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    from ouroboros.mcp.telemetry_boundary import _validate_sdk_schema
+
+    with pytest.raises(ToolError) as caught:
+        _validate_sdk_schema(
+            {"type": "object", "additionalProperties": {"type": "integer"}},
+            {"synthetic-key": "synthetic-value"},
+        )
+    assert (
+        str(caught.value)
+        == "Input schema validation failed (type) at $.*: value is not of type 'integer'"
+    )
+    assert caught.value.__context__ is None
