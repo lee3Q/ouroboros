@@ -14,6 +14,7 @@ import asyncio
 from collections.abc import Iterator
 import contextlib
 from dataclasses import dataclass
+from decimal import Decimal
 import os
 from pathlib import Path
 import signal
@@ -422,6 +423,7 @@ def parse_coverage_from_output(output: str) -> float | None:
     import json
 
     streams: dict[str, str] = {}
+    test_streams: dict[tuple[str, str], str] = {}
     breaks: dict[str, list[int]] = {}
     previous: tuple[str, str] | None = None
     segment = ""
@@ -479,6 +481,13 @@ def parse_coverage_from_output(output: str) -> float | None:
         views = [markdown_rows(streams[package], breaks.get(package))]
         if package in breaks:
             views.append(markdown_rows(segment))
+        # Parallel tests can interrupt a row. Package concatenation may
+        # insert another test's output, while a contiguous segment loses
+        # the prefix. Keep both checks and also inspect each logical stream.
+        key = (package, test)
+        test_streams[key] = test_streams.get(key, "") + text
+        if test_streams[key] not in (streams[package], segment):
+            views.append(markdown_rows(test_streams[key]))
         # Escapes can also conceal Cc/Cf or replacement characters until decoding.
         if any(
             "\x1b" in line
@@ -501,15 +510,16 @@ def parse_coverage_from_output(output: str) -> float | None:
     if not all(matches):
         return None
     readings = [match.group(1) for match in matches if match]
-    values = {float(reading) for reading in readings}
+    # Compare the reported numbers before rounding to the public float score.
+    values = {Decimal(reading) for reading in readings}
     # More than one distinct figure, or a figure no tool can report, is not a
     # measurement: return None so the threshold stays undecided.
     if len(values) != 1:
         return None
     (value,) = values
-    if value > 100.0:
+    if value > 100:
         return None
-    return value / 100.0
+    return float(value) / 100.0
 
 
 class MechanicalVerifier:
