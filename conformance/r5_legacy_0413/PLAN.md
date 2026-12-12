@@ -26,3 +26,11 @@ indices. Use base as a negative pending control.
   revision and closure fields, append the requested rounds or fill pending
   answers. No unrelated edits. Compare bytes at refusal and normalized history
   on success. Distinguish unsupported formats and human intent from data loss.
+
+## Follow-up after the first stale result
+
+Repeat stale on a second engine save with an advanced revision (revision).
+Compare redisplay and a fresh human selection of 3 or [3,1] (renew).
+The former must refuse, the latter must persist Email, optionally followed by Name.
+Use both modes on both targets with sparse input. A writer changing the options
+is a fixture action, not an assertion that a user command initiates that edit.
