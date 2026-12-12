@@ -1,0 +1,60 @@
+# Disposable Linux instance only. /tmp/project is hard-coded by the upstream tests.
+set -euo pipefail
+h=$(realpath "$(dirname "$0")")
+test ! -e /tmp/project && test ! -L /tmp/project || exit 2
+test -d /tmp/.git && test ! -L /tmp/.git && test -z "$(ls -A /tmp/.git)" || exit 2
+mkdir /tmp/project
+d=$(mktemp -d)
+echo "Private scratch $d"
+cd "$d"
+i4=585cc6fec99f8a73caa14baad2133bad9bc86f80
+git init -q candidate
+(
+ cd candidate
+ git remote add origin https://github.com/lee3Q/ouroboros.git
+ git fetch --no-tags origin "$i4"
+ test "$(git rev-parse FETCH_HEAD)" = "$i4"
+ mkdir ../i4
+ git archive "$i4" | tar -x -C ../i4
+ git fetch --no-tags origin $(head -12 ../i4/pins | cut -d' ' -f2)
+ bash ../i4/build.sh >../trees
+ cmp ../trees ../i4/trees
+ test "$(git rev-parse HEAD^{tree})" = ea14db11e297e8eb181ef5a6fc01e94be7a58c64
+ test "$(git rev-parse HEAD:src)" = 44b7918762e73244a548473138ce224a6cb373a4
+ git worktree add --detach ../base "$(head -1 ../i4/pins | cut -d' ' -f2)"
+ export UV_CACHE_DIR="$d/cache"
+ UV_PROJECT_ENVIRONMENT="$d/mcp" uv sync --python 3.12.14 --frozen --no-install-project --extra mcp
+ UV_PROJECT_ENVIRONMENT="$d/claude" uv sync --python 3.13.5 --frozen --no-install-project --extra claude
+ mv ../claude/lib/python3.13/site-packages/claude_agent_sdk/_bundled/claude ../disabled
+)
+gcc -O2 -Wall "$h/guard.c" -o guard
+r(){ bash "$h/run" "$@"; }
+o=tests/unit/orchestrator
+s=tests/unit/mcp/server/test_sdk_tool_lookup.py
+cases=("$s" "$o"/test_{play_termination_0428,playtest,routing_contract_resume,runner}.py)
+controls=("$o/test_routing_contract_resume.py::test_v9_inputs_freeze_context_profile_parent_lineage_pause_and_runtime_capabilities"
+ "$o/test_playtest.py::test_the_app_is_served_only_from_its_own_directory"
+ "$o/test_routing_contract_resume.py::test_resume_restores_persisted_custom_frontier_router")
+for p in mcp claude; do
+ r "$p" raw base "b$p" "$s"::test_call_works_without_listing_tools "$s"::test_call_builds_only_the_called_tools_definition
+done
+r mcp raw base br "${controls[@]:0:2}"
+r mcp raw base direct "${controls[2]}"
+r mcp raw candidate rawm "${cases[@]}"
+r claude raw candidate cr "${cases[@]}"
+test -z "$(ls -A /tmp/project)"
+git init -q /tmp/project
+r mcp fixed base basefixed "${controls[@]}"
+for p in mcp claude; do
+ r "$p" fixed candidate "$p" $(cat i4/units) tests/integration/test_checkpoint_plan.py
+done
+pair=("$o/test_runner.py::TestOrchestratorRunner::test_prepare_session_with_unset_leader_runtime_cwd"
+ "$o/test_runner.py::TestOrchestratorRunner::test_resume_session_uses_frozen_context_after_manifest_changes")
+r mcp fixed base bparent "${pair[@]}"
+r mcp own base bown "${pair[@]}"
+r mcp own candidate ownm "${pair[@]}"
+r claude own candidate ownc "${pair[@]}"
+git -C candidate diff --exit-code HEAD
+git -C base diff --exit-code HEAD
+python3 "$h/verify.py" >observed
+cmp "$h/nodes.tsv" observed

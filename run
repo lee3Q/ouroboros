@@ -1,0 +1,46 @@
+set -euo pipefail
+h=$(realpath "$(dirname "$0")")
+d=$PWD
+p=$1
+mode=$2
+target=$3
+label=$4
+shift 4
+py=$d/$p/bin/python
+t=$(mktemp -d)
+mkdir "$t/home" "$t/bin" "$t/tmp"
+for name in codex claude gemini opencode ollama copilot kiro-cli goose grok pi hermes; do
+ printf '#!/bin/sh\ncase "$1" in --version) m=version;; *) m=other;; esac\necho "%s $m" >> "$BLOCK_LOG"\nexit 126\n' "$name" >"$t/bin/$name"
+ chmod 755 "$t/bin/$name"
+done
+extra=()
+if [[ $mode == raw ]]; then
+ extra=(CLOSED=1)
+ if [[ ! -e /tmp/.git ]]; then mkdir "$t/tmp/.git"; fi
+else
+ git init -q "$t/tmp"
+fi
+if [[ $mode == own ]]; then touch "$t/own_repo"; fi
+cd "$target"
+run(){
+ timeout -k 5 360 env -i HOME="$t/home" PATH="$t/bin:$d/$p/bin:/usr/bin:/bin" TMPDIR="$t/tmp" \
+ BLOCK_LOG="$t/blocked" LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$PWD/src:$PWD" \
+ LITELLM_LOCAL_MODEL_COST_MAP=True GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 "${extra[@]}" \
+ "$d/guard" "$py" "$1" "$(realpath "$py")" /usr/lib/git-core/git /usr/bin/{dash,bash,git,env,true,false,touch,cat,printf,sleep,ps,sed,tee,truncate,perl,echo,grep} "$t/bin/"{codex,claude}
+}
+run "$h/check.py" >"$d/$label.check" 2>&1
+test "$(wc -l <"$t/blocked")" = 4
+: >"$t/blocked"
+cp "$h/suite.py" "$t/start.py"
+printf '%s\n' "$@" >"$t/args"
+rc=0
+run "$t/start.py" >"$d/$label.log" 2>&1 || rc=$?
+cp "$t/blocked" "$d/$label.blocked"
+cp "$t/results" "$d/$label.tsv"
+tail -4 "$d/$label.log"
+echo "$label exit $rc"
+if grep -vx 'codex version' "$d/$label.blocked"; then exit 125; fi
+case "$label" in
+ rawm|cr|br|direct|bclaude|claude|mcp|bparent) test "$rc" = 1 ;;
+ *) test "$rc" = 0 ;;
+esac
