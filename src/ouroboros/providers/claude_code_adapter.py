@@ -42,6 +42,7 @@ from dataclasses import replace
 from functools import lru_cache, partial
 import inspect
 import json
+import math
 import os
 from pathlib import Path
 import shutil
@@ -62,6 +63,7 @@ from ouroboros.providers.base import (
 )
 from ouroboros.providers.claude_cli_output import (
     ClaudeCliOutputError,
+    claude_sdk_usage,
     normalize_claude_cli_output,
 )
 from ouroboros.providers.profiles import resolve_completion_profile_result
@@ -152,6 +154,15 @@ def _claude_options_field_names() -> frozenset[str]:
         return frozenset(inspect.signature(ClaudeAgentOptions).parameters)
     except (TypeError, ValueError):
         return frozenset()
+
+
+def _usage_info(usage: dict[str, int] | None) -> UsageInfo:
+    """Keep additive cache and total-only spend outside the prompt/completion split."""
+    counts = usage or {}
+    prompt = counts.get("input_tokens", 0)
+    completion = counts.get("output_tokens", 0)
+    allocated = prompt + completion
+    return UsageInfo(prompt, completion, allocated, counts.get("total_tokens", 0) - allocated)
 
 
 class ClaudeCodeAdapter:
@@ -526,8 +537,10 @@ class ClaudeCodeAdapter:
         # Both transports sit under the same transient-retry loop, so which one
         # is available decides how the request travels, never how many transient
         # failures it survives.
+        # One slot per SDK request, local to this completion (including JSON retries).
+        reports: list[tuple[object, object]] = []
         transport: _Transport = (
-            self._complete_with_transient_retry
+            partial(self._complete_with_transient_retry, sdk_reports=reports)
             if sdk_available
             else partial(self._complete_with_transient_retry, single_attempt=self._complete_via_cli)
         )
@@ -538,7 +551,31 @@ class ClaudeCodeAdapter:
         if requires_json and result.is_ok:
             result = await self._enforce_json(result, prompt, config, system_prompt, transport)
 
-        return result
+        if not any(counts is not None or cost is not None for counts, cost in reports):
+            return result
+
+        usage = claude_sdk_usage([counts for counts, _ in reports])
+        costs = [cost for _, cost in reports if type(cost) in (int, float) and 0 <= cost < math.inf]
+        try:
+            total = math.fsum(costs) if len(costs) == len(reports) else None
+        except OverflowError:
+            total = None
+        metadata = {
+            "usage": usage,
+            "total_cost_usd": total,
+        }
+        if result.is_err:
+            result.error.details.update(metadata)
+            return result
+
+        response = result.value
+        return Result.ok(
+            replace(
+                response,
+                usage=_usage_info(usage),
+                raw_response={**response.raw_response, **metadata},
+            )
+        )
 
     #: Values the `claude` CLI accepts for --permission-mode (its documented
     #: choices list, verified on 2.1.220). The adapter's own mode vocabulary is
@@ -842,11 +879,6 @@ class ClaudeCodeAdapter:
         if empty is not None:
             return Result.err(empty)
 
-        usage = normalized.usage or {}
-        prompt_tokens = int(usage.get("input_tokens") or 0)
-        completion_tokens = int(usage.get("output_tokens") or 0)
-        allocated_tokens = prompt_tokens + completion_tokens
-        authoritative_tokens = int(usage.get("total_tokens") or 0)
         log.info(
             "claude_code_adapter.cli_request_completed",
             content_length=len(content),
@@ -857,16 +889,7 @@ class ClaudeCodeAdapter:
             CompletionResponse(
                 content=content,
                 model=config.model,
-                usage=UsageInfo(
-                    # Preserve UsageInfo's additive invariant.  The normalizer
-                    # guarantees that the authoritative total is at least the
-                    # known prompt/completion sum; cache or total-only spend is
-                    # explicit rather than silently split between components.
-                    prompt_tokens=prompt_tokens,
-                    completion_tokens=completion_tokens,
-                    total_tokens=allocated_tokens,
-                    unallocated_tokens=authoritative_tokens - allocated_tokens,
-                ),
+                usage=_usage_info(normalized.usage),
                 finish_reason=normalized.stop_reason or "stop",
                 raw_response=payload,
             )
@@ -961,6 +984,7 @@ class ClaudeCodeAdapter:
         config: CompletionConfig,
         system_prompt: str | None,
         single_attempt: _Transport | None = None,
+        sdk_reports: list[tuple[object, object]] | None = None,
     ) -> Result[CompletionResponse, ProviderError]:
         """Inner retry loop for transient API errors (rate limits, timeouts, etc.).
 
@@ -973,7 +997,18 @@ class ClaudeCodeAdapter:
         transport is retried on the same terms rather than failing permanently
         the first time one of them appears.
         """
-        run_once = single_attempt or self._execute_single_request_positional
+
+        async def run_sdk(
+            prompt: str, config: CompletionConfig, system: str | None
+        ) -> Result[CompletionResponse, ProviderError]:
+            if sdk_reports is None:
+                return await self._execute_single_request(prompt, config, system_prompt=system)
+            sdk_reports.append((None, None))
+            return await self._execute_single_request(
+                prompt, config, system_prompt=system, sdk_reports=sdk_reports
+            )
+
+        run_once = single_attempt or run_sdk
         # Name the transport that actually failed. Reporting an SDK failure from
         # a process that has no SDK sends the reader to the wrong diagnosis --
         # and that misdirection is the exact shape of the bug this PR fixes.
@@ -1105,24 +1140,13 @@ class ClaudeCodeAdapter:
         )
         return Result.err(last_error or ProviderError(message="Max retries exceeded"))
 
-    async def _execute_single_request_positional(
-        self,
-        prompt: str,
-        config: CompletionConfig,
-        system_prompt: str | None,
-    ) -> Result[CompletionResponse, ProviderError]:
-        """``_execute_single_request`` shaped like every other one-shot transport.
-
-        Exists only so the retry loop can hold either transport in one variable.
-        """
-        return await self._execute_single_request(prompt, config, system_prompt=system_prompt)
-
     async def _execute_single_request(
         self,
         prompt: str,
         config: CompletionConfig,
         *,
         system_prompt: str | None = None,
+        sdk_reports: list[tuple[object, object]] | None = None,
     ) -> Result[CompletionResponse, ProviderError]:
         """Execute a single SDK request without retry logic.
 
@@ -1498,6 +1522,13 @@ class ClaudeCodeAdapter:
                                 )
 
                 elif class_name == "ResultMessage":
+                    # Terminal totals already include assistant turns and compacted history.
+                    # A repeated terminal frame replaces the same attempt's report.
+                    if sdk_reports is not None:
+                        sdk_reports[-1] = (
+                            getattr(sdk_message, "usage", None),
+                            getattr(sdk_message, "total_cost_usd", None),
+                        )
                     # Check for structured output first (from json_schema output_format)
                     structured = getattr(sdk_message, "structured_output", None)
                     if structured is not None:
@@ -1706,7 +1737,7 @@ class ClaudeCodeAdapter:
             content=content,
             model=config.model,
             usage=UsageInfo(
-                prompt_tokens=0,  # SDK doesn't expose token counts
+                prompt_tokens=0,  # complete() reconciles all SDK attempts.
                 completion_tokens=0,
                 total_tokens=0,
             ),
