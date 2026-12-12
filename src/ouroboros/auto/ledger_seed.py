@@ -13,11 +13,14 @@ from ouroboros.auto.ledger import (
     REPO_FACT_KEY_INFIX,
     REQUESTER_KEY_SUFFIX,
     USER_GOAL_KEY,
+    DecisionProvenance,
     LedgerEntry,
+    LedgerSource,
     LedgerStatus,
     SeedDraftLedger,
 )
 from ouroboros.core.seed import (
+    AnswerDecision,
     BrownfieldContext,
     ContextReference,
     EvaluationPrinciple,
@@ -675,25 +678,57 @@ def with_ledger_assumptions(seed: Seed, ledger: SeedDraftLedger) -> Seed:
 
 
 def ledger_requester_answers(ledger: SeedDraftLedger) -> tuple[RequesterAnswer, ...]:
-    """Every answer the requester gave, with its question, verbatim and in ledger order.
+    """Collapse section copies of a reply, preserving each facet's own status.
 
-    One answer fills each section its question targeted, so the pairs are
-    de-duplicated. A later answer for the same facet retires the earlier entry
-    in ``add_entry``; both are still the requester's own words, so both are kept.
+    For pre-round ledgers match the nth occurrence of the same quote per
+    facet. Only local revisions are known then, never a global chronology.
     """
-    pairs: dict[tuple[str, str], RequesterAnswer] = {}
-    for section in ledger.sections.values():
+    replies: dict[tuple[str, str, int | None, int], list[AnswerDecision]] = {}
+    for name, section in ledger.sections.items():
+        revisions: dict[str, int] = {}
+        occurrences: dict[tuple[str, str, str, int | None], int] = {}
         for entry in section.entries:
-            if not _is_requester_answer(entry) or not entry.value.strip():
+            if (
+                not _is_requester_answer(entry)
+                or entry.source != LedgerSource.USER_PREFERENCE
+                or entry.effective_provenance != DecisionProvenance.USER_CONFIRMED
+                or entry.requester_unanswered
+                or entry.refined
+                or not entry.value.strip()
+            ):
                 continue
-            key = (entry.question.strip(), entry.value.strip())
-            pairs.setdefault(key, RequesterAnswer(question=key[0], answer=key[1]))
-    return tuple(pairs.values())
+            question, answer = entry.question.strip(), entry.value.strip()
+            key, turn = entry.key, entry.requester_round
+            revisions[key] = revisions.get(key, 0) + 1
+            quote = (key, question, answer, turn)
+            occurrences[quote] = occurrences.get(quote, 0) + 1
+            event = (question, answer, turn, occurrences[quote])
+            replies.setdefault(event, []).append(
+                AnswerDecision(
+                    section=name,
+                    key=key,
+                    revision=revisions[key],
+                    round_number=turn,
+                    status=LedgerStatus(entry.status).value,
+                )
+            )
+    events = list(replies)
+    if all(event[2] is not None for event in events):
+        events.sort(key=lambda event: event[2] or 0)
+    return tuple(
+        RequesterAnswer(question=event[0], answer=event[1], decisions=tuple(replies[event]))
+        for event in events
+    )
 
 
 def with_requester_answers(seed: Seed, ledger: SeedDraftLedger) -> Seed:
-    """Carry the requester's answers into ``seed.requester_answers``, verbatim."""
-    merged = tuple(dict.fromkeys((*seed.requester_answers, *ledger_requester_answers(ledger))))
+    """Refresh ledger quotes on repair without retaining obsolete confirmations."""
+    replies = ledger_requester_answers(ledger)
+    pairs = {(item.question, item.answer) for item in replies}
+    other = tuple(
+        item for item in seed.requester_answers if (item.question, item.answer) not in pairs
+    )
+    merged = other + replies
     if merged == seed.requester_answers:
         return seed
     return seed.model_copy(update={"requester_answers": merged})

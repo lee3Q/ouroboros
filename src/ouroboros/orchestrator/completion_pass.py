@@ -302,10 +302,8 @@ def build_recheck_prompt(seed: Seed) -> str:
 
 
 def build_play_plan_prompt(seed: Seed) -> str:
-    scope = seed.sourced_scope
-    assert scope is not None
     return PLAY_PLAN_PROMPT.format(
-        goal=scope.goal or seed.goal, max_shots=MAX_SHOTS, none=NO_DEFECTS
+        goal=_confirmed_request(seed), max_shots=MAX_SHOTS, none=NO_DEFECTS
     )
 
 
@@ -317,8 +315,6 @@ def build_play_look_prompt(
     round_no: int = 1,
     before: tuple[str, ...] = (),
 ) -> str:
-    scope = seed.sourced_scope
-    assert scope is not None
     shots = ", ".join(path.relative_to(working_dir).as_posix() for path in report.shots)
     lines = [*report.errors, *report.notes]
     errors = (
@@ -327,7 +323,7 @@ def build_play_look_prompt(
         else "The page logged no errors."
     )
     return PLAY_LOOK_PROMPT.format(
-        goal=scope.goal or seed.goal,
+        goal=_confirmed_request(seed),
         steps=script.describe(),
         shots=shots,
         errors=errors,
@@ -350,10 +346,8 @@ def build_pick_prompt(
     first: tuple[tuple[str, ...], PlayReport],
     second: tuple[tuple[str, ...], PlayReport],
 ) -> str:
-    scope = seed.sourced_scope
-    assert scope is not None
     return PICK_PROMPT.format(
-        goal=scope.goal or seed.goal,
+        goal=_confirmed_request(seed),
         steps=script.describe(),
         first=", ".join(first[0]),
         first_notes=_play_notes(first[1]),

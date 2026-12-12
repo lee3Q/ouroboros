@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ouroboros.core.conductor import ConductorDirective
-from ouroboros.core.seed import Seed, SourcedScope
+from ouroboros.core.seed import RequesterAnswer, Seed, SourcedScope
 from ouroboros.core.seed_contract import GOAL_OBJECTIVE_CRITERION, OntologyLens, SeedContract
 
 AUTO_RECURSION_GUARD = """## Auto Recursion Guard
@@ -34,24 +34,43 @@ def render_requester_answers_section(contract: SeedContract) -> str:
     """Render the requester's answers verbatim, as quoted questions and answers."""
     if not contract.requester_answers:
         return ""
-    pairs = "\n\n".join(
-        (f"Question:\n{_quoted(item.question)}\n" if item.question.strip() else "")
-        + f"Answer:\n{_quoted(item.answer)}"
-        for item in contract.requester_answers
-    )
+    has_decisions = any(item.decisions for item in contract.requester_answers)
+    pairs = "\n\n".join(_render_reply(item) for item in contract.requester_answers)
     guidance = """Follow what the answers say; do not read
 more into an answer than its words say."""
-    if contract.sourced_only:
+    if contract.sourced_only or has_decisions:
         guidance = """These quotes include answer history.
 Constraints and acceptance criteria take precedence over conflicting answers.
 Follow each explicit correction or withdrawal only for the part it changes.
 Keep compatible requirements from every answer. Do not infer a change from
 list order alone or treat a question as approval."""
+    if has_decisions:
+        guidance += """
+Use Current confirmations for the named facets. A reapproval overrides a
+conflicting earlier correction or withdrawal. History supplies only compatible
+details that were never changed or withdrawn. A revision is local to its facet.
+Unresolved entries give no approval. If the scope of a change is unclear,
+leave it open for clarification. Never infer precedence from display order."""
     return f"""## Requester answers (confirmed)
 The person who made the request answered these questions. Each question and answer
 is quoted exactly, line by line after "> ". {guidance}
 
 {pairs}"""
+
+
+def _render_reply(item: RequesterAnswer) -> str:
+    """Keep the question and answer together even when only one facet changed."""
+    labels = []
+    for decision in item.decisions:
+        label = {"confirmed": "Current", "weak": "History"}.get(decision.status, "Unresolved")
+        turn = f", round {decision.round_number}" if decision.round_number is not None else ""
+        labels.append(
+            f"{label} [{decision.section!r}/{decision.key!r}, revision {decision.revision}{turn}]"
+        )
+    if item.question.strip():
+        labels.append(f"Question:\n{_quoted(item.question)}")
+    labels.append(f"Answer:\n{_quoted(item.answer)}")
+    return "\n".join(labels)
 
 
 def render_repo_facts_section(contract: SeedContract) -> str:
