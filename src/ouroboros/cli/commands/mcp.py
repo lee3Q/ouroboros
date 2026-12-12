@@ -1481,6 +1481,13 @@ def serve(
             case_sensitive=False,
         ),
     ] = None,
+    experimental_sdk_mcp2: Annotated[
+        bool,
+        typer.Option(
+            "--experimental-sdk-mcp2",
+            help="Opt in to [sdk-mcp2] for stdio with explicit --runtime claude-sdk.",
+        ),
+    ] = False,
 ) -> None:
     """Start the MCP server.
 
@@ -1520,20 +1527,33 @@ def serve(
     # resolving selector provenance so login-shell/cache OUROBOROS_* choices
     # remain authoritative rather than being mistaken for the shipped default.
     _ensure_shell_env()
-    # Resolve the exact backend the composition root would use before touching
-    # nested-process state, shell state, persistence, or runtime adapters. A
-    # missing option inherits config and ultimately defaults to the SDK-backed
-    # ``claude`` runtime, which is not executable inside this MCP 2 process.
     selected_runtime = _effective_mcp_server_runtime(runtime)
-    # Two different failures used to share one string. An environment that mixes
-    # MCP 2 with the Claude SDK really is a package-profile problem and the user
-    # must reinstall. Inheriting the ``claude`` default is a runtime-selection
-    # failure, and the fix is ``--runtime``. Telling that user to reinstall sent
-    # them to change extras that were never relevant to the selected backend.
-    if has_unsupported_claude_sdk_mcp_mix():
+    if experimental_sdk_mcp2:
+        from ouroboros.config.loader import _explicit_llm_backend_override
+        from ouroboros.sdk_mcp2_compat import sdk_mcp2_error
+
+        if transport != "stdio" or runtime is not AgentRuntimeBackend.CLAUDE_SDK:
+            _stderr_console.print(
+                Text("--experimental-sdk-mcp2 requires stdio and --runtime claude-sdk", style="red")
+            )
+            raise typer.Exit(1)
+        if (
+            llm_backend is not None
+            or _explicit_llm_backend_override() is not None
+            or _runtime_profile_controls_stage_backends()
+        ):
+            _stderr_console.print(
+                Text("SDK experiment excludes LLM and runtime profile overrides", style="red")
+            )
+            raise typer.Exit(1)
+        error = sdk_mcp2_error()
+        if error:
+            _stderr_console.print(Text(error, style="red"))
+            raise typer.Exit(1)
+    elif has_unsupported_claude_sdk_mcp_mix():
         _stderr_console.print(Text(UNSUPPORTED_CLAUDE_SDK_MCP_MESSAGE, style="red"))
         raise typer.Exit(1)
-    if selected_runtime == "claude":
+    elif selected_runtime == "claude":
         standin = _sdk_runtime_standin(runtime)
         if standin is None:
             _stderr_console.print(Text(SDK_RUNTIME_IN_MCP_SERVER_MESSAGE, style="red"))

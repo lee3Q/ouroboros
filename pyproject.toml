@@ -84,6 +84,8 @@ copilot = []
 litellm = ["litellm==1.91.0; python_version < '3.14'"]
 dashboard = []
 mcp = ["mcp==2.3.0"]
+# Experimental stdio only. Existing Claude profiles stay on MCP 1.
+sdk-mcp2 = ["claude-agent-sdk==0.2.176", "anthropic==2.3.0", "mcp==2.3.0"]
 tui = ["textual==8.2.8", "textual-serve==1.1.3"]
 # `[all]` remains the MCP 1.x application bundle. The MCP 2 server profile is
 # explicit and isolated; `[all,mcp]` is intentionally unsupported.
@@ -187,10 +189,12 @@ claude-sdk-test = [
 litellm-test = { requires-python = ">=3.12,<3.14" }
 
 [tool.uv]
-# The official Claude Agent SDK still embeds MCP 1.x internals. Declare every
-# SDK spelling incompatible with the MCP 2 profile and test group. The
-# dependency-free `[claude-cli]` profile remains compatible with `[mcp]`.
+# Keep the historical MCP 1 pins isolated from every MCP 2 profile.
 conflicts = [
+    [{ extra = "claude" }, { extra = "sdk-mcp2" }],
+    [{ extra = "claude-sdk" }, { extra = "sdk-mcp2" }],
+    [{ extra = "all" }, { extra = "sdk-mcp2" }],
+
     [{ extra = "claude" }, { extra = "mcp" }],
     [{ extra = "claude" }, { group = "mcp-test" }],
     [{ extra = "claude-sdk" }, { extra = "mcp" }],
