@@ -1,0 +1,52 @@
+--- check.py
++++ check.py
+@@ -19,0 +20,2 @@
++    from ouroboros.mcp.tools.authoring_handlers import GenerateSeedHandler
++    server.register_tool(GenerateSeedHandler(data_dir=Path.home(), agent_runtime_backend="codex"))
+@@ -54,0 +57,6 @@
++assert sys.argv[1:] in (["before"], ["after"])
++legacy = sys.argv[1] == "before"
++wire_rule = "Keep A B verbatim." if legacy else nel
++other = nel if legacy else "Keep A B verbatim."
++
++
+@@ -164,4 +172,16 @@
+-    result = await call(sheet)
+-    assert result.is_ok and result.value.meta["approval_digest"] == digest(model)
+-    raw = result.value.content[0].text.split("--- Seed YAML ---\n")[1]
+-    seed = Seed.from_dict(yaml.safe_load(raw))
++    from ouroboros.auto.adapters import _extract_seed_yaml
++
++    params = StdioServerParameters(
++        command=sys.executable, args=[__file__, "serve"], env=dict(os.environ)
++    )
++    async with stdio_client(params) as (r, w), ClientSession(r, w) as client:
++        await client.initialize()
++        reply = await client.call_tool("ouroboros_generate_seed", dict(
++            session_id=name,
++            approval_manifest=sheet,
++            client_gates=["seed_ready_acceptance_guard", "restate_goal_approved"],
++        ))
++        assert not reply.is_error and reply.meta["approval_digest"] == digest(model)
++        seed = Seed.model_validate(yaml.safe_load(_extract_seed_yaml(reply.content[0].text)))
++        assert seed.goal == goal and seed.sourced_scope.acceptance_criteria == tuple(ac)
++        assert path.read_text() == state.model_dump_json()
+@@ -217,0 +238,2 @@
++        if name == "nel":
++            assert wire_rule in prompt and other not in prompt
+@@ -332,2 +354,3 @@
+-        assert output[-1] == "A B"
+-    assert (output != expected) == (name in {"found", "miss", "nel"})
++        assert output[-1] == ("A B" if legacy else "A\x85B")
++        assert all(lines[-1] == output[-1] for lines in snapshots)
++    assert (output != expected) == (name in {"found", "miss"} or (legacy and name == "nel"))
+@@ -352,0 +376,2 @@
++            if name not in {"nel", "restore"}:
++                continue
+@@ -355 +380 @@
+-                assert seed.constraints == (rule, nel.replace("\x85", " "))
++                assert seed.constraints == (rule, wire_rule)
+@@ -368 +393,2 @@
+-            assert contract(seed.constraints) in prompts[0], prompts[0][:1000]
++            expected = [rule, wire_rule] if name == "nel" else rows
++            assert contract(expected) in prompts[0] and other not in prompts[0]
