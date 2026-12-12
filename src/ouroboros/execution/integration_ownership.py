@@ -26,6 +26,10 @@ class IntegrationOwnershipStatus(str, Enum):  # noqa: UP042
     FAILED = "failed"
 
 
+class IntegrationContractOverflow(ValueError):
+    """The reviewer cannot receive every requirement within the prompt budget."""
+
+
 @dataclass(frozen=True, slots=True)
 class IntegrationContract:
     """The shared requirements a cross-slice reviewer must see."""
@@ -37,10 +41,28 @@ class IntegrationContract:
     requester_answers: tuple[str, ...]
     expected_experience: tuple[str, ...]
 
-    def to_prompt_text(self) -> str:
-        """Give every populated section a share of the bounded review prompt."""
+    item_overflow: bool = False
 
-        sections: list[tuple[str, tuple[str, ...]]] = [("Goal", (self.goal,))]
+    def validate_for_review(self) -> None:
+        """Reject incomplete previews before any custom or restored review can pass."""
+        remaining = _MAX_CONTRACT_CHARS
+        for title, values in self._sections():
+            remaining -= len(title) + (0 if title == "Goal" else 2)
+            for value in values:
+                if self.item_overflow or len(value) > _MAX_ITEM_CHARS:
+                    raise IntegrationContractOverflow(
+                        f"Integration unverified: contract item exceeds {_MAX_ITEM_CHARS} characters"
+                    )
+                # Each value has a newline and list entries also have a bullet.
+                remaining -= len(value) + (1 if title == "Goal" else 3)
+                if remaining < 0:
+                    raise IntegrationContractOverflow(
+                        f"Integration unverified: formatted contract exceeds "
+                        f"{_MAX_CONTRACT_CHARS} characters"
+                    )
+
+    def _sections(self) -> Iterable[tuple[str, tuple[str, ...]]]:
+        yield "Goal", (self.goal,)
         for title, values in (
             ("Constraints", self.constraints),
             ("Acceptance criteria", self.acceptance_criteria),
@@ -49,8 +71,14 @@ class IntegrationContract:
             ("Expected experience", self.expected_experience),
         ):
             if values:
-                sections.append((title, tuple(f"- {value}" for value in values)))
+                yield title, values
 
+    def to_prompt_text(self) -> str:
+        """Bounded preview only. Call validate_for_review() before approval."""
+        sections = [
+            (title, values if title == "Goal" else tuple(f"- {value}" for value in values))
+            for title, values in self._sections()
+        ]
         sizes = [len(title) + sum(len(line) + 1 for line in lines) for title, lines in sections]
         limits = _share_budget(sizes, _MAX_CONTRACT_CHARS - 2 * (len(sections) - 1))
         return "\n\n".join(
@@ -137,13 +165,22 @@ def build_integration_contract(seed: Seed) -> IntegrationContract:
     """Build a shared contract from the immutable Seed and its sourced scope."""
 
     contract = SeedContract.from_seed(seed)
+    item_overflow = False
+
+    def preview(value: str) -> str:
+        nonlocal item_overflow
+        if len(value) > _MAX_ITEM_CHARS:
+            item_overflow = True
+        return _truncate(value, _MAX_ITEM_CHARS)
+
     return IntegrationContract(
-        goal=_truncate(contract.goal, _MAX_ITEM_CHARS),
-        constraints=_bounded_items(contract.constraints),
-        acceptance_criteria=_bounded_items(contract.acceptance_criteria),
-        assumptions=_bounded_items(contract.assumptions),
-        requester_answers=_bounded_items(_answer_text(answer) for answer in seed.requester_answers),
-        expected_experience=_bounded_items(contract.expected_experience),
+        goal=preview(contract.goal),
+        constraints=tuple(map(preview, contract.constraints)),
+        acceptance_criteria=tuple(map(preview, contract.acceptance_criteria)),
+        assumptions=tuple(map(preview, contract.assumptions)),
+        requester_answers=tuple(preview(_answer_text(answer)) for answer in seed.requester_answers),
+        expected_experience=tuple(map(preview, contract.expected_experience)),
+        item_overflow=item_overflow,
     )
 
 
@@ -171,8 +208,10 @@ async def run_integration_ownership_pass(
             error="; ".join(messages),
         )
 
-    contract = build_integration_contract(seed)
     try:
+        contract = build_integration_contract(seed)
+        # Custom reviewers and restored results must obey the same dispatch boundary.
+        contract.validate_for_review()
         reviewed = await review(contract, slices)
     except Exception as exc:
         return IntegrationOwnershipResult(
@@ -225,6 +264,7 @@ def _truncate(value: str, limit: int) -> str:
 
 __all__ = [
     "IntegrationContract",
+    "IntegrationContractOverflow",
     "IntegrationOwnershipResult",
     "IntegrationOwnershipStatus",
     "IntegrationReview",

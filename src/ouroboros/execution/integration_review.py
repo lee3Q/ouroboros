@@ -14,6 +14,7 @@ import anyio
 
 from ouroboros.execution.integration_ownership import (
     IntegrationContract,
+    IntegrationContractOverflow,
     IntegrationOwnershipResult,
     IntegrationOwnershipStatus,
     IntegrationReview,
@@ -347,6 +348,11 @@ async def review_integration_contract(
     conflicts: tuple[FileConflict, ...] | None = None,
 ) -> IntegrationReview:
     """Give the coordinator ownership of the assembled multi-slice product."""
+
+    try:
+        contract.validate_for_review()
+    except IntegrationContractOverflow as exc:
+        return IntegrationReview(status=IntegrationOwnershipStatus.FAILED, error=str(exc))
 
     resolved_workspace_root = workspace_root or os.getcwd()
     level_context = extract_level_context(
