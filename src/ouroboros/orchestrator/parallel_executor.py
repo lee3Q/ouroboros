@@ -373,6 +373,7 @@ from ouroboros.orchestrator.model_routing import (
     tier_from_profile_hint,
 )
 from ouroboros.orchestrator.no_evidence_route import NoEvidenceRoute
+from ouroboros.orchestrator.parallel_checkpoint import CheckpointPlan
 from ouroboros.orchestrator.parallel_executor_models import (
     ACExecutionOutcome,
     ACExecutionResult,
@@ -3814,6 +3815,22 @@ class ParallelACExecutor:
             seed, self._execution_authority_policy()
         )
         if self._checkpoint_store:
+            checkpoint_plan = CheckpointPlan(
+                stages=tuple(
+                    (
+                        stage.index,
+                        self._get_stage_ac_indices(stage),
+                        self._get_stage_batches(stage),
+                        getattr(stage, "depends_on_stages", ()),
+                    )
+                    for stage in execution_plan.stages
+                ),
+                dependencies=tuple(
+                    tuple(execution_plan.get_dependencies(i)) for i in range(total_acs)
+                ),
+            )
+            plan_fingerprint = checkpoint_plan.fingerprint
+            checkpoint_matches_invocation = False
             try:
                 seed_id = getattr(seed, "id", session_id)
                 load_result = self._checkpoint_store.load(seed_id)
@@ -3834,6 +3851,7 @@ class ParallelACExecutor:
                         and checkpoint_state.get("contract_fingerprint") == contract_fingerprint
                     )
                     if checkpoint_matches_invocation:
+                        resume_from_level = checkpoint_plan.restore_progress(checkpoint_state)
                         coordinator_mutated_workspace = bool(
                             checkpoint_state.get("coordinator_mutated_workspace", False)
                         )
@@ -3862,7 +3880,6 @@ class ParallelACExecutor:
                             ):
                                 coordinator_mutated_workspace = True
                                 post_coordinator_revalidated = False
-                        resume_from_level = cp.state.get("completed_levels", 0)
                         for idx, status in cp.state.get("ac_statuses", {}).items():
                             ac_statuses[int(idx)] = status
                         for idx, retry_attempt in checkpoint_state.get(
@@ -4004,6 +4021,10 @@ class ParallelACExecutor:
                 # treating it as a cache miss would redispatch completed work.
                 raise
             except Exception as e:
+                if checkpoint_matches_invocation:
+                    raise RuntimeError(
+                        "invalid checkpoint: unable to restore execution state"
+                    ) from e
                 log.warning(
                     "parallel_executor.recovery.failed",
                     error=str(e),
@@ -4737,6 +4758,7 @@ class ParallelACExecutor:
                                 "final_workspace_digest": (
                                     post_coordinator_revalidation_workspace_digest
                                 ),
+                                "plan_fingerprint": plan_fingerprint,
                                 "completed_levels": level_idx + 1,
                                 "ac_statuses": {str(k): v for k, v in ac_statuses.items()},
                                 "ac_retry_attempts": {
@@ -4887,6 +4909,7 @@ class ParallelACExecutor:
                                 post_coordinator_revalidation_workspace_digest
                             ),
                             "final_workspace_digest": post_coordinator_revalidation_workspace_digest,
+                            "plan_fingerprint": plan_fingerprint,
                             "completed_levels": total_levels,
                             "ac_statuses": {str(k): v for k, v in ac_statuses.items()},
                             "ac_retry_attempts": {str(k): v for k, v in ac_retry_attempts.items()},
