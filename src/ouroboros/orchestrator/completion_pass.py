@@ -13,7 +13,7 @@ judges the finished product:
 1. a reviewer reads the code (``Read``/``Glob``/``Grep``, permission mode
    ``default``) and lists concrete defects: first anything in the request's
    basic use that does not work for a first-time user, then each expected line
-   the code does not do yet;
+   the code does not do yet within the confirmed scope;
 2. when the app runs in a web browser from a static page and a Chromium-family
    browser is installed, it is played: a read-only reviewer reads the code and
    writes a short play script for a first-time user, the script runs in that
@@ -108,6 +108,12 @@ import structlog
 import yaml
 
 from ouroboros.core.seed import Seed
+from ouroboros.core.seed_contract import SeedContract
+from ouroboros.core.seed_contract_prompt import (
+    render_acceptance_criteria_section,
+    render_constraints_section,
+    render_requester_answers_section,
+)
 from ouroboros.events.base import BaseEvent
 from ouroboros.mcp.types import ContentType, MCPContentItem, MCPToolResult
 from ouroboros.orchestrator import app_versions
@@ -166,7 +172,7 @@ Research on current products of this kind found that users typically expect:
 
 Read the code paths that run, as a strict reviewer. Do not modify any file. List concrete defects, one per line starting with "- ", naming the file:
 1. First, anything in the request's basic use that does not work for a first-time user (for example, something they add that they then cannot see, input that should be rejected but is not, an action that does nothing, an error on load).
-2. Then each expected line above that the code does not do yet, or does only in part.
+2. Then each expected line above that the code does not do yet, or does only in part. Skip any part that conflicts with the request, its constraints, acceptance criteria or confirmed answers. Keep explicitly requested features even when the user asks for simplicity.
 Reply with the list only, or the single word {none}."""
 
 FIX_PROMPT = """This project was built for this request: {goal}
@@ -174,7 +180,7 @@ FIX_PROMPT = """This project was built for this request: {goal}
 A reviewer read the code and found these defects:
 {defects}
 
-Fix every defect above, the ones about the request's basic use first.{seen} Keep everything that already works: before you rewrite a whole file, note every control, screen and feature it has, and check that the new file still has each. Do not add a server, network service, account, payment or personal-data feature unless the request asks for it. When you are done, check that every element, file, function and asset the running code uses exists, and run the project's tests if it has any."""
+Fix only defects consistent with the request, its constraints, acceptance criteria and confirmed answers. Fix the ones about the request's basic use first.{seen} Keep everything that already works: before you rewrite a whole file, note every control, screen and feature it has, and check that the new file still has each. Do not add a server, network service, account, payment or personal-data feature unless the request asks for it. When you are done, check that every element, file, function and asset the running code uses exists, and run the project's tests if it has any."""
 
 PLAY_PLAN_PROMPT = """An AI built an app for this request: {goal}
 
@@ -269,11 +275,26 @@ def bound_unfinished(defects: tuple[str, ...]) -> tuple[str, ...]:
     return tuple(kept)
 
 
+def _confirmed_request(seed: Seed) -> str:
+    """Keep the original worker's binding scope ahead of research and defect reports."""
+    scope = seed.sourced_scope
+    assert scope is not None
+    contract = SeedContract.from_seed(seed)
+    sections = [scope.goal]
+    if scope.constraints:
+        sections.append(render_constraints_section(contract))
+    if scope.acceptance_criteria:
+        sections.append(render_acceptance_criteria_section(contract))
+    if contract.requester_answers:
+        sections.append(render_requester_answers_section(contract))
+    return "\n\n".join(sections)
+
+
 def build_review_prompt(seed: Seed) -> str:
     scope = seed.sourced_scope
     assert scope is not None
     expected = "\n".join(f"- {line}" for line in scope.expected_experience)
-    return REVIEW_PROMPT.format(goal=scope.goal or seed.goal, expected=expected, none=NO_DEFECTS)
+    return REVIEW_PROMPT.format(goal=_confirmed_request(seed), expected=expected, none=NO_DEFECTS)
 
 
 def build_recheck_prompt(seed: Seed) -> str:
@@ -352,8 +373,6 @@ def parse_pick(reply: str | None) -> int:
 def build_fix_prompt(
     seed: Seed, defects: tuple[str, ...], shots: tuple[str, ...] = (), check: str | None = None
 ) -> str:
-    scope = seed.sourced_scope
-    assert scope is not None
     listed = "\n".join(f"- {defect}" for defect in defects)
     seen = ""
     if shots:
@@ -374,7 +393,7 @@ def build_fix_prompt(
             " fix the app itself, and never make the page detect that browser or behave"
             " differently in it."
         )
-    return FIX_PROMPT.format(goal=scope.goal or seed.goal, defects=listed, seen=seen)
+    return FIX_PROMPT.format(goal=_confirmed_request(seed), defects=listed, seen=seen)
 
 
 def check_command(check_dir: Path = CHECK_DIR) -> str:

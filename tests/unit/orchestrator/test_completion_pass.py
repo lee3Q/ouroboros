@@ -389,6 +389,51 @@ def test_the_review_prompt_asks_for_basic_use_first_then_each_expected_line() ->
     assert prompt.endswith("Reply with the list only, or the single word NONE.")
 
 
+@pytest.mark.parametrize("stage", ["review", "fix"])
+def test_completion_keeps_confirmed_scope_ahead_of_research(stage: str) -> None:
+    data = yaml.safe_load(_seed_content(expected=("(common) Group tasks into projects.",)))
+    data["sourced_scope"].update(
+        constraints=["Non-goal: projects"],
+        acceptance_criteria=["A recurring task keeps its schedule."],
+        assumptions=["Assume daily repeats only."],
+        expected_experience_sources=["https://example.org/research"],
+    )
+    data["acceptance_criteria"] = ["Generated criterion: show a project dashboard."]
+    data["requester_answers"] = [
+        {"question": "Which schedules?", "answer": "Weekly.\nMonthly too."}
+    ]
+    seed = Seed.from_dict(data)
+
+    if stage == "review":
+        prompt = build_review_prompt(seed)
+        assert "(common) Group tasks into projects." in prompt
+    else:
+        prompt = completion_pass.build_fix_prompt(seed, ("app.js: project grouping is missing",))
+        assert "app.js: project grouping is missing" in prompt
+
+    assert GOAL in prompt
+    assert "Non-goal: projects" in prompt
+    assert "A recurring task keeps its schedule." in prompt
+    assert "> Which schedules?\nAnswer:\n> Weekly.\n> Monthly too." in prompt
+    assert "Assume daily repeats only." not in prompt
+    assert "example.org" not in prompt
+    assert data["goal"] not in prompt
+    assert data["acceptance_criteria"][0] not in prompt
+
+
+def test_completion_without_confirmed_details_still_respects_the_request() -> None:
+    seed = Seed.from_dict(yaml.safe_load(_seed_content()))
+    review = build_review_prompt(seed)
+    fix = completion_pass.build_fix_prompt(seed, ("missing filters",))
+
+    for prompt in (review, fix):
+        assert "## Constraints" not in prompt
+        assert "## Acceptance Criteria" not in prompt
+        assert "## Requester answers" not in prompt
+    assert "Skip any part that conflicts with the request" in review
+    assert "Fix only defects consistent with the request" in fix
+
+
 def test_defects_are_bounded() -> None:
     reply = "\n".join(f"- {'x' * 500} {n}" for n in range(60))
 
