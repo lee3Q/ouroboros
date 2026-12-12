@@ -1,0 +1,10 @@
+GOAL: Count lines from standard input offline
+CONSTRAINTS: ["No network access"]
+ASSUMPTIONS: ["UTF-8 input"]
+ACCEPTANCE_CRITERIA: [{"description":"Two LF lines print 2","verify":"printf 'a\\nb\\n' | counter","cwd":"NONE","artifacts":[],"expect":"2"}]
+ONTOLOGY_NAME: Counter
+ONTOLOGY_DESCRIPTION: A count of input lines
+ONTOLOGY_FIELDS: [{"name":"count","type":"number","description":"Number of lines"}]
+EVALUATION_PRINCIPLES: [{"name":"Accuracy","description":"Exact counts","weight":1.0}]
+EXIT_CONDITIONS: [{"name":"Done","description":"Count matches","criteria":"All checks pass"}]
+PROJECT_TYPE: greenfield

@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+import json
+from pathlib import Path
+import sys
+
+if "--version" in sys.argv:
+    print("2.1.100 (Claude Code)")
+    sys.exit()
+assert "-p" in sys.argv
+prompt = sys.stdin.read()
+if "ONTOLOGY_FIELDS:" in prompt:
+    kind = "extract"
+    reply = Path(__file__).with_name("seed.txt").read_text()
+elif "next_question" in " ".join(sys.argv):
+    kind = "turn"
+    reply = json.dumps(
+        dict(
+            next_question="How should partial lines be counted?",
+            goal_clarity_score=0.97,
+            constraint_clarity_score=0.97,
+            success_criteria_clarity_score=0.97,
+        )
+    )
+elif "evaluate the clarity" in prompt:
+    kind = "score"
+    reply = json.dumps(
+        {k + "_clarity_score": 0.97 for k in ("goal", "constraint", "success_criteria", "context")}
+    )
+else:
+    kind = "question"
+    reply = (
+        "What connectivity is allowed?"
+        if "Read UTF-8 stdin." in prompt
+        else "What encoding should be read?"
+        if "Count LF only." in prompt
+        else "Which line endings should the offline counter accept?"
+    )
+with open("trace", "a") as f:
+    print(kind, file=f)
+print(
+    json.dumps(
+        dict(
+            type="result",
+            subtype="success",
+            is_error=False,
+            result=reply,
+            usage=dict(input_tokens=10, output_tokens=4),
+            total_cost_usd=0.125,
+        )
+    )
+)
