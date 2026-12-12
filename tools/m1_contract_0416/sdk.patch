@@ -1,0 +1,31 @@
+--- a/src/ouroboros/mcp/server/adapter.py
++++ b/src/ouroboros/mcp/server/adapter.py
+@@ -124,14 +124,22 @@
+             arguments: dict[str, Any],
+             context: Any = None,
+         ) -> Any:
++            from jsonschema.exceptions import ValidationError
++            from mcp.server.mcpserver.exceptions import ToolError
++
+             from ouroboros.mcp.telemetry_boundary import call_sdk_tool
+
+-            return await call_sdk_tool(
+-                self._ouroboros_adapter,
+-                name,
+-                arguments,
+-                host_context=from_sdk_context(context),
+-            )
++            try:
++                return await call_sdk_tool(
++                    self._ouroboros_adapter,
++                    name,
++                    arguments,
++                    host_context=from_sdk_context(context),
++                )
++            except ValidationError as exc:
++                # The SDK renders exceptions to the peer and logs unexpected ones
++                # with tracebacks. Never render the instance, path or schema.
++                raise ToolError(f"Tool schema validation failed ({exc.validator})") from None
+
+         async def list_resources(self) -> list[Any]:
+             from ouroboros.mcp.sdk_mapping import resource_to_sdk
