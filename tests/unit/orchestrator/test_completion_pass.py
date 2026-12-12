@@ -1091,7 +1091,18 @@ async def test_an_earlier_version_both_picks_prefer_is_put_back(tmp_path) -> Non
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("picks", [["2", "2"], ["1"], ["0"], ["2", "0"], [None, None]])
+@pytest.mark.parametrize(
+    "picks",
+    [
+        ["2", "2"],
+        ["1"],
+        ["0"],
+        ["2", "0"],
+        [None, None],
+        ["2", "Version 1 and version 2 are tied. 0"],
+        ["2", "Could not open version 1."],
+    ],
+)
 async def test_the_latest_version_stays_unless_both_picks_prefer_an_earlier_one(
     tmp_path, picks
 ) -> None:
@@ -1151,14 +1162,18 @@ async def test_a_first_build_that_beats_the_fix_kept_over_the_repair_is_put_back
     tmp_path,
 ) -> None:
     app = _app(tmp_path)
+    first = '<link rel="stylesheet" href="sky.css"><canvas></canvas>'
+    sky = "body { background: linear-gradient(orange, purple); }"
+    (app / "index.html").write_text(first)
+    (app / "sky.css").write_text(sky)
     factory = _Factory(
         [
             "NONE",
             PLAN,
-            "- app.js: not drawn",
+            "- road too narrow",
             "done",
             "NONE",
-            "- app.js: dim",
+            "- rivals missing",
             "done",
             "2",
             "1",
@@ -1166,19 +1181,34 @@ async def test_a_first_build_that_beats_the_fix_kept_over_the_repair_is_put_back
             "1",
         ]
     )
-    factory.actions[3] = _rewrites(app, index__html="<p>a narrower track</p>", extra__js="x")
-    factory.actions[6] = _rewrites(app, index__html="<p>narrower still</p>")
+    factory.actions[3] = _rewrites(app, index__html="lane", sky__css=None, extra__js="x")
+    factory.actions[6] = _rewrites(app, index__html="lane with rivals")
+
+    # Derive the report from the files at play time, independently of the round number.
+    def play(site: Path, script, out_dir: Path, browser: str, stop=None) -> playtest.PlayReport:
+        report = _Player(errors=())(site, script, out_dir, browser, stop)
+        scene = "sunset" if (site / "sky.css").exists() else (site / "index.html").read_text()
+        report.notes.append(scene)
+        return report
 
     result = await _complete(
-        factory, working_dir=app, browser_finder=lambda: "/bin/chrome", player=_Player()
+        factory, working_dir=app, browser_finder=lambda: "/bin/chrome", player=play
     )
 
-    assert (app / "index.html").read_text() == "<canvas></canvas>"
+    assert (app / "index.html").read_text() == first
+    assert (app / "sky.css").read_text() == sky
     assert (app / "extra.js").read_text() == "x"  # nothing is deleted
-    assert len(factory.created) == 11
-    first, second = factory.calls[9]["prompt"], factory.calls[10]["prompt"]
-    assert "Version 1, its screenshots in order: .ouroboros/playtest/round-2/01-shot.png" in first
-    assert "Version 1, its screenshots in order: .ouroboros/playtest/round-1/01-shot.png" in second
+
+    # Both orders must carry the shots and notes of the current winner and challenger.
+    scenes = {1: "sunset", 2: "lane", 3: "lane with rivals"}
+    pairs = [(3, 2), (2, 3), (2, 1), (1, 2)]
+    for call, pair in zip(factory.calls[7:], pairs, strict=True):
+        for version, round_no in enumerate(pair, 1):
+            folder = f".ouroboros/playtest/round-{round_no}"
+            assert (
+                f"Version {version}, its screenshots in order: {folder}/01-shot.png, "
+                f"{folder}/02-shot.png\nIts page logged or met these problems:\n- {scenes[round_no]}\n"
+            ) in call["prompt"]
     record = result.meta["completion_pass"]
     assert (record["kept_round"], record["last_round"]) == (1, 3)
     assert "put_back" not in record
@@ -1296,7 +1326,12 @@ def test_a_pick_compares_what_is_drawn_and_answers_with_one_number(tmp_path: Pat
         (None, 0),
         ("neither", 0),
         ("12", 0),
+        ("2.5", 0),
+        ("1/2", 0),
+        ("2 - version 1 beats version 2", 0),
+        ("1 - version 1 beats version 2.", 1),
+        ("Version 2 and version 1 are tied. 0", 0),
     ],
 )
-def test_a_pick_reads_the_first_number_it_answers(reply: str | None, picked: int) -> None:
+def test_a_pick_requires_an_explicit_vote(reply: str | None, picked: int) -> None:
     assert completion_pass.parse_pick(reply) == picked
