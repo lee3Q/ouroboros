@@ -18,7 +18,7 @@ from ouroboros.bigbang.interview import InterviewEngine, InterviewState
 from ouroboros.core.types import Result
 from ouroboros.events.base import BaseEvent
 from ouroboros.mcp.tools.authoring_handlers import InterviewHandler
-from ouroboros.persistence.event_store import EventStore
+from ouroboros.persistence.event_store import EventStore, sqlite_database_url
 
 GOAL = "Build an offline CSV export tool."
 AUDIENCE = "Who will use it?"
@@ -50,12 +50,12 @@ async def _replay(
         complete=AsyncMock(side_effect=[Result.ok(SimpleNamespace(content=r)) for r in replies])
     )
     engine = InterviewEngine(llm_adapter=adapter, state_dir=tmp_path, model="synthetic")
-    store = EventStore(f"sqlite+aiosqlite:///{tmp_path / 'events.sqlite'}")
+    database_url = sqlite_database_url(tmp_path / "events.sqlite")
+    store = EventStore(database_url)
     handler = InterviewHandler(interview_engine=engine, llm_adapter=adapter, event_store=store)
     try:
-        await store.initialize()
         started = await handler.handle({"initial_context": GOAL, "cwd": str(tmp_path)})
-        assert started.is_ok, started
+        assert started.is_ok and not started.value.is_error, started
         session_id = started.value.meta["session_id"]
         for answer in answers:
             result = await handler.handle({"session_id": session_id, "answer": answer})
@@ -65,7 +65,7 @@ async def _replay(
         await store.close()
 
     # Read back the durable events after closing the writer.
-    reader = EventStore(f"sqlite+aiosqlite:///{tmp_path / 'events.sqlite'}", read_only=True)
+    reader = EventStore(database_url, read_only=True)
     try:
         await reader.initialize()
         events = await reader.replay("interview", session_id)
@@ -91,12 +91,22 @@ async def _replay(
             (0, 0),
             id="missing-constraint-below-floor",
         ),
+        # The same retraction falls on opposite sides of the score gate.
+        # An optimistic provider at the floor can close with privacy still
+        # unresolved. This captures the risk of relying on scores alone.
         pytest.param(
             (EXCLUDE, "Correction: " + UNDECIDED),
-            (0.95, 0.60),
+            (0.95, 0.649),
             ("qualified", "floors_unmet"),
             (1, 0),
-            id="retracted-constraint-resets-streak",
+            id="retracted-constraint-just-below-floor-resets-streak",
+        ),
+        pytest.param(
+            (EXCLUDE, "Correction: " + UNDECIDED),
+            (0.95, 0.65),
+            ("qualified", "passed"),
+            (1, 2),
+            id="optimistic-score-at-floor-closes-despite-retraction",
         ),
     ],
 )
@@ -122,11 +132,15 @@ async def test_interview_closure_replay(
     assert not state.is_brownfield
     assert len(emitted) == len(questions)
     # The same exact repeat is redundant in the first case, still unresolved
-    # in the second and reveals a retraction in the third.
+    # in the second and reveals a retraction in the last two.
     assert questions[:4] == [AUDIENCE, SUCCESS, PRIVACY, PRIVACY]
     assert questions[4:] == ([] if state.is_complete else [RECHECK])
     assert [item.user_response for item in state.rounds if item.user_response] == list(answers)
-    snapshots = [e.data["closure"] for e in events if "closure" in e.data]
+    snapshots = [
+        e.data["closure"]
+        for e in events
+        if e.type in {"interview.response.emitted", "interview.completed"}
+    ]
     assert [s["verdict"] for s in snapshots] == ["unscored"] * 3 + list(expected_verdicts)
     assert [s["answered_rounds"] for s in snapshots] == list(range(5))
     assert tuple(s["streak"] for s in snapshots[-2:]) == expected_streaks
