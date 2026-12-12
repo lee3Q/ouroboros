@@ -1,0 +1,10 @@
+{
+  "base": {
+    "packet": "52c3fd0461919e0c23aebbc9e66b3cc314a024ee5413cc1e935b3869bfbb0cb6",
+    "output": {"title":"ready","frame":"ready"}
+  },
+  "scope": {
+    "packet": "00378e18655b0c1cc978cc960e2535dc7b2e7685b8d78bd8a18926ed7397e056",
+    "output": {"sync":"offline","title":"ready","trim":"indigo","frame":"ready"}
+  }
+}

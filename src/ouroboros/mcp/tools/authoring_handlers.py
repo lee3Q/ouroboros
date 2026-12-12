@@ -965,6 +965,67 @@ class GenerateSeedHandler:
             ),
         )
 
+    async def _from_manifest(
+        self, arguments: dict[str, Any], gates: dict[str, Any], plugin_dispatch: bool
+    ) -> Result[MCPToolResult, MCPServerError]:
+        from ouroboros.mcp.tools.approval_manifest import ApprovalManifest, approved_seed, digest
+
+        def hold(message: str) -> Result[MCPToolResult, MCPServerError]:
+            return Result.err(
+                MCPToolError(
+                    message, tool_name="ouroboros_generate_seed", error_code="approval_required"
+                )
+            )
+
+        session_id = arguments.get("session_id")
+        if (
+            plugin_dispatch
+            or gates["missing_client_gates"]
+            or not isinstance(session_id, str)
+            or not session_id.strip()
+            or "/" in session_id
+            or "\\" in session_id
+            or arguments.keys() - {"session_id", "client_gates", "approval_manifest"}
+        ):
+            return hold(
+                "Use only session_id, both client gates and approval_manifest on the server"
+            )
+        try:
+            sheet = ApprovalManifest.model_validate(arguments["approval_manifest"])
+            loaded = (
+                await self.interview_engine.load_state(session_id)
+                if self.interview_engine is not None
+                else await _plugin_load_state(self.data_dir or _DATA_DIR, session_id)
+            )
+            if loaded.is_err or loaded.value.interview_id != session_id:
+                return hold("Cannot load matching interview")
+            seed = approved_seed(sheet, loaded.value)
+        except PydanticValidationError:
+            return hold("Invalid approval manifest or Seed")
+        except ValueError as exc:
+            return hold(str(exc))
+        doc = yaml.safe_dump(seed.to_dict(), allow_unicode=True, sort_keys=False)
+        text = (
+            f"Seed Generated Successfully\nSeed ID: {seed.metadata.seed_id}\n"
+            f"Interview ID: {session_id}\nAmbiguity Score: {seed.metadata.ambiguity_score:.2f}\n"
+            f"--- Seed YAML ---\n{doc}"
+        )
+        return Result.ok(
+            MCPToolResult(
+                content=(MCPContentItem(type=ContentType.TEXT, text=text),),
+                is_error=False,
+                meta={
+                    **gates,
+                    "seed_id": seed.metadata.seed_id,
+                    "interview_id": session_id,
+                    "ambiguity_score": seed.metadata.ambiguity_score,
+                    "force": False,
+                    "gate_forced": False,
+                    "approval_digest": digest(sheet),
+                },
+            )
+        )
+
     async def handle(
         self,
         arguments: dict[str, Any],
@@ -981,6 +1042,8 @@ class GenerateSeedHandler:
         session_context = arguments.get("session_context")
         client_gate_status = get_client_gate_status(arguments)
         plugin_dispatch = should_dispatch_via_plugin(self.agent_runtime_backend, self.opencode_mode)
+        if "approval_manifest" in arguments:
+            return await self._from_manifest(arguments, client_gate_status, plugin_dispatch)
         approved = validate_approved_constraints(
             arguments,
             plugin_dispatch=plugin_dispatch,

@@ -37,6 +37,24 @@ def interview_seed_parameters() -> tuple[MCPToolParameter, ...]:
             items={"type": "string"},
         ),
         MCPToolParameter(
+            name="approval_manifest",
+            type=ToolInputType.OBJECT,
+            description=(
+                "Experimental complete host-reported human review, server interview only. "
+                "Requires both client gates and stored score <= 0.2. Retain original outside Seed. "
+                "Supply version=v1, snapshot (SHA256 of canonical state JSON), "
+                "human_decision=approve_complete|pending, approved_constraint_count (including "
+                "explicit zero), entries array with unique source_id, "
+                "slot (one approval per slot), kind=goal|criterion|constraint|experience|"
+                "history|assumption, text, decision=approve|withdraw|reject|pending|archive. "
+                "Include exact history rows with decision=archive for nonempty initial "
+                "(source_id=initial) and every answer (round.N). Use host.* for review decisions. "
+                "Requires local access to InterviewState for digest and evidence. "
+                "Never infer approval. Omit approved_constraints and force."
+            ),
+            required=False,
+        ),
+        MCPToolParameter(
             name="approved_constraints",
             type=ToolInputType.ARRAY,
             description=(
