@@ -1,0 +1,42 @@
+--- check.py
++++ check.py
+@@ -225,0 +226,11 @@
++    if w.name == "nel":
++        for token, accepted in (("100.000", True), ("99.9999999999999999", False)):
++            cfg = MechanicalConfig(working_dir=w, coverage_threshold=1.0,
++                coverage_command=(sys.executable,"-c","import sys;print(sys.argv[1])","Coverage: "+token+"%"))
++            check = EvaluationPipeline(llm_adapter=_UnexpectedLLMAdapter(),
++                config=PipelineConfig(stage2_enabled=False, stage3_enabled=False, mechanical=cfg))
++            answer = (await check.evaluate(EvaluationContext(execution_id="tasks",
++                seed_id=seed.metadata.seed_id, current_ac="\n".join(args["acceptance_criteria"]),
++                artifact=args["artifact"]))).unwrap()
++            print("precision", token, answer.stage1_result.coverage_score, answer.final_approved,flush=True)
++            assert answer.final_approved is accepted
+@@ -272,0 +284,24 @@
++            if name in {"nel", "restore"}:
++                from unittest.mock import MagicMock
++                from tests.unit.orchestrator.test_runner import OrchestratorRunner, AgentMessage
++                sp.run(["git","init","-q",str(w)],check=True)
++                adapter=MagicMock(runtime_backend="opencode",llm_backend="test-llm",
++                    _model="test-model",working_directory=str(w),permission_mode="acceptEdits")
++                reviews=[]
++                async def execute(*args,**kwargs):
++                    p=str(kwargs.get("prompt",args[0] if args else ""))
++                    if "Whole Product Integration Contract" in p:
++                        reviews.append(p)
++                        text=json.dumps(dict(integration_passed=True,review_summary="cohesive",
++                            fixes_applied=[],warnings_for_next_level=[],conflicts_resolved=[]))
++                    else:
++                        yield AgentMessage(type="assistant",content="Working")
++                        yield AgentMessage(type="tool",content="Reading",tool_name="Read")
++                        text="Task completed successfully"
++                    yield AgentMessage(type="result",content=text,data={"subtype":"success"})
++                adapter.execute_task=execute
++                runner=OrchestratorRunner(adapter,store,MagicMock())
++                result=await runner.execute_seed(received)
++                print("runner",name,result.is_ok,len(reviews),flush=True)
++                assert result.is_ok and result.value.success and len(reviews)==1,repr(result)[:400]
++                observe(reviews[0])
+@@ -376 +411 @@
+-            if name not in {"nel", "restore"}:
++            if legacy and name != "nel":

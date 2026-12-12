@@ -1,0 +1,50 @@
+--- flow.py
++++ flow.py
+@@ -186,0 +187,47 @@
++        from ouroboros.bigbang.interview import InterviewStatus
++        from ouroboros.mcp.tools.approval_manifest import digest, ApprovalManifest
++        from ouroboros.auto.adapters import _extract_seed_yaml, save_seed, load_seed
++        from ouroboros.core.seed import Seed
++        import yaml
++        state = (await engine.load_state(sid)).unwrap()
++        # Explicit fixture boundary. Complete the pending second round.
++        assert len(state.rounds) == 2 and not state.rounds[1].user_response
++        state.rounds[1].user_response = "Local only"
++        state.status = InterviewStatus.COMPLETED
++        state.ambiguity_score = 0.04
++        (await engine.save_state(state)).unwrap()
++        state = (await engine.load_state(sid)).unwrap()
++        entries = []
++        def add(key, kind, text, decision="approve"):
++            entries.append(dict(source_id=key, slot=key, kind=kind, text=text, decision=decision))
++        add("initial","history",state.initial_context,"archive")
++        for r in state.rounds:
++            add(f"round.{r.round_number}","history",r.user_response,"archive")
++        add("host.goal","goal","Export a roster")
++        add("host.ac","criterion","Create one local file.")
++        add("host.view","experience","Inspect the file.")
++        selected = first.user_response + "\x85Local only"
++        add("host.column","constraint",selected)
++        sheet = dict(version="v1", snapshot=digest(state), entries=entries,
++                     approved_constraint_count=1,human_decision="approve_complete")
++        async def generate(snapshot):
++            return await client.call_tool("ouroboros_generate_seed", dict(session_id=sid,
++                approval_manifest=sheet | dict(snapshot=snapshot),
++                client_gates=["seed_ready_acceptance_guard","restate_goal_approved"]))
++        saved = path.read_bytes()
++        from mcp.shared.exceptions import MCPError
++        try:
++            stale = await generate("0"*64)
++        except MCPError as exc:
++            assert "current interview snapshot" in str(exc)
++        else:
++            assert stale.is_error
++        assert path.read_bytes() == saved
++        reply = await generate(sheet["snapshot"])
++        assert not reply.is_error, reply
++        assert reply.meta["approval_digest"] == digest(ApprovalManifest.model_validate(sheet))
++        seed = Seed.model_validate(yaml.safe_load(_extract_seed_yaml(reply.content[0].text)))
++        assert seed.constraints == seed.sourced_scope.constraints == (selected,)
++        assert load_seed(save_seed(seed,seeds_dir=root/"seeds")) == seed
++        assert path.read_bytes() == saved and calls.read_text() == "QQ"
++        print("choice -> manifest -> disk OK",case)

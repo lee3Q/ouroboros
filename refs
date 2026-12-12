@@ -1,0 +1,14 @@
+C7 refs/heads/cloud-c7/completion-gate-0422
+C9 refs/heads/cloud-c9/coverage-precision-0507
+E3 refs/heads/cloud-e3/interview-ledger-flow-0507
+F3 refs/heads/cloud-f3/approval-yaml-fidelity-0517
+I2 refs/heads/cloud-i2/fixed-integration-0445-report
+I3 refs/heads/cloud-i3/approved-end-to-end-0505
+N4 refs/heads/cloud-n4/sqlite-cursor-index-0515
+P3 refs/heads/cloud-p3/play-termination-0428
+R5c refs/heads/cloud-r5c/default-choice-flow-0507
+R7 refs/heads/cloud-r7/process-streams-0510
+S2 refs/heads/cloud-s2/checkpoint-plan-0515
+T3 refs/heads/cloud-t3/hud-integer-parity-0517
+U1 refs/heads/cloud-u1/yaml-roundtrip-0428
+Q00 refs/heads/main

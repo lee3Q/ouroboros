@@ -1,0 +1,14 @@
+--- probe.py
++++ probe.py
+@@ -14 +14 @@
+-ROOT = HERE.parents[2]
++ROOT = Path.cwd()
+@@ -99,0 +100,8 @@
++        from ouroboros.bigbang.interview_usage import InterviewUsageEvent
++        event = InterviewUsageEvent.from_result(result)
++        expected = "success" if name in ("control","duplex") else "error"
++        assert event.outcome == expected
++        assert event.total_cost_usd is None and event.usage is None
++        assert "result/" not in event.model_dump_json()
++        print("ledger",name,event.outcome,"unknown")
++
