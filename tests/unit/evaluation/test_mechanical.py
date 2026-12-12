@@ -752,9 +752,19 @@ def test_run_command_resolves_tools_from_the_main_worktree_venv(tmp_path) -> Non
     assert "PROJECT_VENV_TOOL" in result.stdout
 
 
-# Coverage outputs the parser cannot read, one per common tool. Each reports
-# 15% against a 70% threshold, so any of them reaching approval is the defect.
+# Coverage outputs the parser cannot read, one per common tool. Each includes a result below
+# the 70% threshold, so any of them reaching approval is the defect.
 _UNPARSED_COVERAGE_OUTPUTS = {
+    "markdown coverage conflicting with TOTAL": (
+        "TOTAL 1 0 100%\n| **TOTAL** |    **4** |    **3** | **25%** |"
+    ),
+    "markdown branch coverage conflicting with TOTAL": (
+        "| **TOTAL** | **4** | **3** | **2** | **1** | **33.33%** |    |\nTOTAL 1 0 100%"
+    ),
+    "go json split markdown coverage conflicting with TOTAL": (
+        'TOTAL 1 0 100%\n{"Action":"output","Package":"p","Output":"| **TO"}\n'
+        '{"Action":"output","Package":"p","Output":"TAL** | **4** | **3** | **25%** |"}'
+    ),
     "pytest-cov --cov-branch": (
         "Name  Stmts Miss Branch BrPart Cover\nTOTAL   100   85   40   30   15%"
     ),
@@ -1107,6 +1117,9 @@ class TestUnparsedCoverageIsNotEvidence:
     @pytest.mark.parametrize(
         ("stdout", "stderr", "approved"),
         [
+            ("TOTAL 10 0 100%\n", "| **TOTAL** | **4** | **3** | **25%** |\n", False),
+            ("TOTAL 10 0 100%\n", "| **TOTAL** | **4** | **3** | **25%** markup |\n", True),
+            ("TOTAL 10 0 100%\n", "| **TOTAL** | **4** | **3** | **2** | **25%** |\n", True),
             ("TOTAL 10 0 100%\n", "warning: ordinary diagnostic\n", True),
             ("TOTAL 10 0 100%\n", "TOTAL 10 0 100%\n", True),
             ("nothing\n", "TOTAL 10 0 100%\n", False),
