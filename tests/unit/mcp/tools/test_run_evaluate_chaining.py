@@ -811,3 +811,76 @@ async def test_start_evaluate_zero_deadline_waits_without_timeout(event_store) -
 
     assert snapshot.status == JobStatus.COMPLETED
     assert snapshot.result_meta["final_approved"] is True
+
+
+async def test_chained_evaluation_sees_rechecked_product_in_execution_worktree(
+    event_store, tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from pathlib import Path
+    import runpy
+    from types import SimpleNamespace
+
+    from ouroboros.orchestrator import playtest, runtime_factory
+
+    worktree = tmp_path / "task-worktree"
+    worktree.mkdir()
+    product = worktree / "tasks.py"
+    product.write_text("def visible(tasks): return [t for t in tasks if t.get('due')]")
+    tasks = [{"title": "Buy milk"}]
+    assert runpy.run_path(str(product))["visible"](tasks) == []
+    expected = "New tasks without a due date stay visible"
+    seed = f"""goal: Build a task list
+acceptance_criteria: [Users can create tasks]
+ontology_schema: {{name: Tasks, description: Task list}}
+metadata: {{ambiguity_score: 0.1}}
+sourced_scope:
+  goal: Build a task list
+  expected_experience: ["{expected}"]
+"""
+    calls = []
+    observed = []
+
+    class Runtime:
+        def __init__(self, *, cwd, **_kwargs):
+            self.product = cwd / "tasks.py"
+
+        async def execute_task_to_result(self, prompt, tools):
+            calls.append((self.product, prompt, "Write" in tools))
+            if len(calls) == 1:
+                reply = "- tasks.py hides tasks without due dates"
+            elif len(calls) == 2:
+                self.product.write_text("def visible(tasks): return list(tasks)")
+                reply = "fixed"
+            else:
+                reply = "NONE"
+            return Result.ok(SimpleNamespace(final_message=reply))
+
+    class EvaluationQueue:
+        async def handle(self, arguments):
+            target = Path(arguments["working_dir"]) / "tasks.py"
+            visible = runpy.run_path(str(target))["visible"](tasks)
+            observed.append((len(calls), visible, arguments["acceptance_criteria"]))
+            return Result.ok(MCPToolResult(content=(), meta={"job_id": "job_evaluate"}))
+
+    monkeypatch.setattr(runtime_factory, "create_agent_runtime", Runtime)
+    monkeypatch.setattr(playtest, "find_browser", lambda: None)
+    jobs = JobManager(event_store)
+    handler = StartExecuteSeedHandler(
+        execute_handler=_SuccessfulExecuteHandler(worktree_path=str(worktree)),  # type: ignore[arg-type]
+        event_store=event_store,
+        job_manager=jobs,
+        agent_runtime_backend="codex",
+        start_evaluate_handler=EvaluationQueue(),  # type: ignore[arg-type]
+    )
+    started = await handler.handle(
+        {"seed_content": seed, "cwd": str(tmp_path), "auto_evaluate": True}
+    )
+    assert started.is_ok
+    run = await _wait_terminal(jobs, started.value.meta["job_id"])
+    assert run.status == JobStatus.COMPLETED
+    assert run.result_meta["chained_evaluate_job_id"] == "job_evaluate"
+    assert run.result_meta["completion_pass"]["recheck"] == "clean"
+    assert expected in calls[0][1]
+    assert all(path == product for path, _, _ in calls)
+    assert [can_write for _, _, can_write in calls] == [False, True, False]
+    assert observed == [(3, tasks, ["Users can create tasks"])]
