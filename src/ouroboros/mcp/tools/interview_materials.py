@@ -1,7 +1,8 @@
 """Optional, non-authoritative draft of explicitly supplied material."""
 
-import re
+from collections.abc import Iterator
 from typing import TYPE_CHECKING
+import unicodedata
 
 from ouroboros.core.file_lock import file_lock
 from ouroboros.interview_adapters.first_question import _safe_single_line
@@ -72,24 +73,37 @@ async def _draft_under_lock(engine: "InterviewEngine", state: "InterviewState") 
         state.inline_material = source
 
 
+def _material_words(text: str) -> Iterator[tuple[int, str]]:
+    """Compare canonical equivalents without changing literal source offsets."""
+    start: int | None = None
+    for index, char in enumerate(text + " "):
+        if char.isalnum() or char == "_":
+            if start is None:
+                start = index
+        elif start is not None and not unicodedata.category(char).startswith("M"):
+            yield start, unicodedata.normalize("NFC", text[start:index]).casefold()
+            start = None
+
+
 def _local_excerpts(text: str, context: str) -> MaterialDraft | None:
     """Rank literal source lines by word overlap without invoking any provider."""
-    context_words = {word for word in re.findall(r"\w+", context.casefold()) if len(word) > 1}
+    context_words = {word for _, word in _material_words(context) if len(word) > 1}
     ranked: list[tuple[int, int, str]] = []
     for index, line in enumerate(text.splitlines()):
         line = line.strip()
         if not line or not _safe_single_line(line):
             continue
-        words = set(re.findall(r"\w+", line.casefold()))
-        # Select a literal window around the first matching source word, so
-        # late matches influence ranking and remain visible in the excerpt.
+        # Use original offsets for the literal window even when a matching
+        # word or the text before it changes length under normalization.
+        matches: set[str] = set()
         start = 0
-        for match in re.finditer(r"\w+", line):
-            if context_words.intersection(re.findall(r"\w+", match.group().casefold())):
-                start = max(0, match.start() - 200)
-                break
+        for offset, word in _material_words(line):
+            if word in context_words:
+                if not matches:
+                    start = max(0, offset - 200)
+                matches.add(word)
         excerpt = line[start : start + 400].strip()
-        ranked.append((-len(context_words & words), index, excerpt))
+        ranked.append((-len(matches), index, excerpt))
     ranked.sort()
     excerpts = tuple(dict.fromkeys(excerpt for _, _, excerpt in ranked))[:5]
     return (
