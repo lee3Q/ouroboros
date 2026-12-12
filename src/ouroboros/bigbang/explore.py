@@ -14,6 +14,7 @@ The explorer:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import os
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -47,6 +48,7 @@ _CONFIG_FILES: dict[str, str] = {
 }
 _GITDIR_PREFIX = "gitdir: "
 _MAX_GIT_POINTER_BYTES = 4096
+_MAX_DOCUMENTATION_ENTRIES = 256
 
 # File extensions for type discovery
 _TYPE_PATTERNS: dict[str, list[str]] = {
@@ -525,33 +527,47 @@ def _has_git_metadata(root: Path) -> bool:
 def detect_brownfield(cwd: str | Path) -> bool:
     """Detect whether a directory is a brownfield project.
 
-    Checks for a recognised config file from ``_CONFIG_FILES``, or valid Git
-    metadata in a checkout that holds something besides hidden entries. A
-    freshly initialised, still empty checkout (only ``.git``, ``.gitignore`` or
-    other dot entries) is a new project, not existing code (#3074).
-
-    Args:
-        cwd: Directory to inspect.
-
-    Returns:
-        ``True`` if at least one config file is found, or valid Git metadata
-        is found next to at least one non-hidden entry; ``False`` otherwise.
+    A recognised config file is sufficient. In a valid Git checkout, ignore
+    hidden root entries and starter documentation so the first interview
+    question does not assume there is existing code to preserve (#3074).
     """
     try:
         root = Path(cwd)
         if any((root / name).exists() for name in _CONFIG_FILES):
             return True
-        return _has_git_metadata(root) and _has_visible_entry(root)
+        return _has_git_metadata(root) and _has_project_content(root)
     except OSError:
         return False
 
 
-def _has_visible_entry(root: Path) -> bool:
-    """Whether ``root`` holds any entry whose name does not start with a dot."""
-    try:
-        return any(not entry.name.startswith(".") for entry in root.iterdir())
-    except OSError:
-        return False
+def _has_project_content(root: Path) -> bool:
+    """Only exempt small, known documentation trees. Keep unknowns brownfield."""
+    pending = [root]
+    remaining = _MAX_DOCUMENTATION_ENTRIES
+    while pending:
+        directory = pending.pop()
+        try:
+            with os.scandir(directory) as entries:
+                for entry in entries:
+                    if directory == root and entry.name.startswith("."):
+                        continue
+                    if not remaining or entry.is_junction():
+                        return True
+                    remaining -= 1
+                    name = entry.name.lower()
+                    if entry.is_dir(follow_symlinks=False):
+                        if directory == root and name not in {"doc", "docs"}:
+                            return True
+                        # A docs directory can contain code such as a build script.
+                        pending.append(Path(entry.path))
+                    elif not entry.is_file(follow_symlinks=False) or not (
+                        name.endswith((".md", ".markdown", ".rst"))
+                        or name in {"readme", "readme.txt", "license", "license.txt"}
+                    ):
+                        return True
+        except OSError:
+            return True
+    return False
 
 
 def format_explore_results(results: list[CodebaseExploreResult]) -> str:
