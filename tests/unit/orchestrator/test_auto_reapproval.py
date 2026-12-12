@@ -215,6 +215,7 @@ async def test_completion_workers_apply_the_current_limit(tmp_path, answers, row
             "done",
             "1",
             "1",
+            "NONE",
         ]
     )
     writes = []
@@ -233,7 +234,7 @@ async def test_completion_workers_apply_the_current_limit(tmp_path, answers, row
         browser_finder=lambda: "stub",
         player=_Player(),
     )
-    assert len(factory.calls) == 9
+    assert len(factory.calls) == 10
     for call in factory.calls:
         assert _current(call["prompt"]) == [f"{rows} rows"]
         assert "Keep all data offline." in call["prompt"]

@@ -69,6 +69,8 @@ judges the finished product:
    rewrote a kart game's renderer drew less than the first build, and it stayed
    when the repair after it looked worse again, as the first build was compared
    only with the repair.
+7. after a repair or restore, check the files actually left on disk against
+   the same request. This read-only check cannot start another repair.
 
 A parent session that delegated the run (``_ooo_parent_*`` arguments) bounds
 both sessions as it bounded the run: its permission mode is the worker's, and
@@ -208,7 +210,7 @@ PLAY_LOOK_FINISH = """ Then, at most three, what makes the screen look unfinishe
 
 RECHECK_PROMPT = """A worker just changed an app an AI built for this request: {goal}
 
-Read the code paths that run, as a strict reviewer. Do not modify any file. List only loading failures and defects in basic use for a first-time user, one per line starting with "- ", naming the file: an error on load or in the main loop, an element, file, function, asset or module the running code uses that does not exist or is not loaded, a control that does nothing. Include violations of the confirmed request in basic use, even if the code runs but omits a required action or output. Do not list other missing features.
+Read the code paths that run, as a strict reviewer. Do not modify any file. List only loading failures and defects in basic use for a first-time user, one per line starting with "- ", naming the file: an error on load or in the main loop, an element, file, function, asset or module the running code uses that does not exist or is not loaded, a control that does nothing. Include violations of the confirmed request in basic use, even if the code runs but omits a required action or output, performs a prohibited action or restores a withdrawn feature. Do not list other missing features.
 Reply with the list only, or the single word {none}."""
 
 
@@ -636,6 +638,12 @@ def _with_record(run_result: MCPToolResult, record: dict[str, Any]) -> MCPToolRe
                 f" The version played in round {record['kept_round']} looked better than the"
                 " last one, so it was put back."
             )
+        if record.get("final_recheck") == "found":
+            text += f" Final review found {len(record['final_regressions'])} unresolved defect(s)."
+        elif record.get("final_recheck") == "recheck_failed":
+            text += " Final review could not verify the remaining code."
+        elif record.get("final_recheck") == "clean":
+            text += " Final review found no defects."
         if record.get("checks"):
             text += f" While they worked, the page was played {record['checks']} more time(s)."
     text = f"\nCompletion pass: {text}\n"
@@ -877,11 +885,12 @@ async def complete_after_run(
                     # galaxy's particle count until it was one white slab stayed.
                     latest = 3 if await play_round(script, browser, 3) is not None else None
                     record["replay_3"] = "played" if latest is not None else "play_failed"
+            chosen = None
             if latest is not None and script is not None:
                 # Each earlier version is compared with the best one so far, not only with
                 # the last: a fix that drew less than the first build stayed when the repair
                 # after it looked worse again, as nothing compared the fix with the first build.
-                best, chosen = latest, None
+                best = latest
                 for earlier in sorted(versions, reverse=True):
                     version = versions[earlier]
                     if earlier >= best or earlier not in played or version is None:
@@ -901,6 +910,23 @@ async def complete_after_run(
                         kept = best
                 record["kept_round"] = kept
                 record["last_round"] = latest
+            # A failed write can leave partial changes. Even restoring an earlier
+            # version can leave new files behind. Review the retained tree once,
+            # after all writes, without feeding the result back to a worker.
+            if broken or chosen is not None:
+                final = await review("recheck", build_recheck_prompt(seed))
+                remaining = parse_defects(final) if final else ()
+                record["final_regressions"] = list(remaining)
+                if remaining:
+                    record["final_recheck"] = "found"
+                elif final is not None and final.strip() == NO_DEFECTS:
+                    record["final_recheck"] = "clean"
+                else:
+                    record["final_recheck"] = "recheck_failed"
+                if record["final_recheck"] != "clean":
+                    record["status"] = "fix_failed"
+                    if broken:
+                        record["repair"] = "repair_failed"
             if checks:
                 record["checks"] = len(checks)
         log.info(

@@ -184,11 +184,13 @@ async def test_defects_are_reviewed_read_only_then_fixed_by_a_worker() -> None:
 @pytest.mark.asyncio
 async def test_what_the_fix_broke_is_found_again_and_repaired() -> None:
     regression = "- index.html: game.js reads #lapTotal, which the page does not have"
-    factory = _Factory(["- (core) no lap count", "done", regression + "\nmissing minimap", "done"])
+    factory = _Factory(
+        ["- (core) no lap count", "done", regression + "\nmissing minimap", "done", "NONE"]
+    )
 
     result = await _complete(factory)
 
-    assert len(factory.created) == 4
+    assert len(factory.created) == 5
     assert factory.created[2]["permission_mode"] == "default"
     assert factory.calls[2]["tools"] == list(REVIEWER_TOOLS)
     assert factory.calls[3]["tools"] == list(WORKER_TOOLS)
@@ -339,8 +341,8 @@ async def test_a_plugin_dispatched_backend_is_left_alone(monkeypatch) -> None:
     [
         (["- broken", "done", "NONE"], ["review", "fix", "recheck", "done"], "fixed"),
         (
-            ["- broken", "done", "- broke", "done"],
-            ["review", "fix", "recheck", "repair", "done"],
+            ["- broken", "done", "- broke", "done", "NONE"],
+            ["review", "fix", "recheck", "repair", "recheck", "done"],
             "fixed",
         ),
         (["NONE"], ["review", "done"], "clean"),
@@ -422,7 +424,7 @@ def test_completion_keeps_confirmed_scope_ahead_of_research(stage: str) -> None:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("stage", ["review", "fix", "recheck", "repair"])
+@pytest.mark.parametrize("stage", ["review", "fix", "recheck", "repair", "final"])
 async def test_completion_respects_corrections_without_losing_compatible_answers(
     stage: str,
 ) -> None:
@@ -437,9 +439,9 @@ async def test_completion_respects_corrections_without_losing_compatible_answers
         {"question": "How?", "answer": "자동 저장\n발언자 표시 유지"},
         {"question": "Correction?", "answer": "내가 확인하기 전 절대 저장하지 마"},
     ]
-    factory = _Factory(["- app.py: preview fails", "done", "- app.py: saves early", "done"])
+    factory = _Factory(["- app.py: preview fails", "done", "- app.py: saves early", "done", "NONE"])
     await _complete(factory, seed_content=yaml.safe_dump(data, allow_unicode=True))
-    prompts = dict(zip(("review", "fix", "recheck", "repair"), factory.calls, strict=True))
+    prompts = dict(zip(("review", "fix", "recheck", "repair", "final"), factory.calls, strict=True))
     prompt = prompts[stage]["prompt"]
 
     assert "No external sharing." in prompt
@@ -450,7 +452,7 @@ async def test_completion_respects_corrections_without_losing_compatible_answers
     assert "explicit correction or withdrawal" in prompt
     assert "Keep compatible requirements" in prompt
     assert "Assume a public archive." not in prompt
-    if stage == "recheck":
+    if stage in ("recheck", "final"):
         assert "violations of the confirmed request" in prompt
         assert "Automatically publish minutes." not in prompt
         assert "Do not list other missing features." in prompt
@@ -476,7 +478,7 @@ async def test_only_the_initial_code_findings_prompt_expected_feature_fixes() ->
         {"question": "Where should tasks live?", "answer": "Local only. No sync."}
     ]
     factory = _Factory(
-        ["- app.js: remaining count is missing", "done", "- app.js: startup error", "done"]
+        ["- app.js: remaining count is missing", "done", "- app.js: startup error", "done", "NONE"]
     )
 
     await _complete(factory, seed_content=yaml.safe_dump(data, allow_unicode=True))
@@ -914,7 +916,7 @@ async def test_what_the_recheck_and_the_replay_find_go_to_one_repair(tmp_path) -
     regression = "- index.html: game.js reads #lapTotal, which the page does not have"
     still = "- app.js: the galaxy is still a white blob"
     factory = _Factory(
-        ["NONE", PLAN, "- app.js: not drawn", "done", regression, still, "done", "0", "1"]
+        ["NONE", PLAN, "- app.js: not drawn", "done", regression, still, "done", "0", "1", "NONE"]
     )
     player = _Player()
 
@@ -922,7 +924,7 @@ async def test_what_the_recheck_and_the_replay_find_go_to_one_repair(tmp_path) -
         factory, working_dir=_app(tmp_path), browser_finder=lambda: "/bin/chrome", player=player
     )
 
-    assert len(factory.created) == 9
+    assert len(factory.created) == 10
     repair_prompt = factory.calls[6]["prompt"]
     assert factory.calls[6]["tools"] == list(WORKER_TOOLS)
     assert f"{regression}\n{still}" in repair_prompt
@@ -1170,7 +1172,7 @@ async def test_an_earlier_version_both_picks_prefer_is_put_back(tmp_path) -> Non
     (app / "styles.css").write_text("body{}")
     (app / "run.sh").write_text("#!/bin/sh\n")
     (app / "run.sh").chmod(0o755)
-    factory = _Factory([*FIXED, "2", "1"])
+    factory = _Factory([*FIXED, "2", "1", "NONE"])
     factory.actions[3] = _rewrites(
         app, index__html="<p>flat</p>", styles__css=None, run__sh="echo", extra__js="x"
     )
@@ -1229,6 +1231,7 @@ async def test_a_repair_that_looks_worse_gives_way_to_the_version_before_it(tmp_
             "2",
             "1",
             "1",
+            "NONE",
         ]
     )
     factory.actions[3] = _rewrites(app, index__html="<p>fixed</p>")
@@ -1242,7 +1245,7 @@ async def test_a_repair_that_looks_worse_gives_way_to_the_version_before_it(tmp_
     assert (app / "index.html").read_text() == "<p>fixed</p>"
     assert len(player.calls) == 3
     # The first version is then compared with the fix, which a pick prefers.
-    assert len(factory.created) == 10
+    assert len(factory.created) == 11
     last = factory.calls[9]["prompt"]
     assert "Version 1, its screenshots in order: .ouroboros/playtest/round-2/01-shot.png" in last
     assert "Version 2, its screenshots in order: .ouroboros/playtest/round-1/01-shot.png" in last
@@ -1269,6 +1272,7 @@ async def test_a_first_build_that_beats_the_fix_kept_over_the_repair_is_put_back
             "1",
             "2",
             "1",
+            "NONE",
         ]
     )
     factory.actions[3] = _rewrites(app, index__html="<p>a narrower track</p>", extra__js="x")
@@ -1280,7 +1284,7 @@ async def test_a_first_build_that_beats_the_fix_kept_over_the_repair_is_put_back
 
     assert (app / "index.html").read_text() == "<canvas></canvas>"
     assert (app / "extra.js").read_text() == "x"  # nothing is deleted
-    assert len(factory.created) == 11
+    assert len(factory.created) == 12
     first, second = factory.calls[9]["prompt"], factory.calls[10]["prompt"]
     assert "Version 1, its screenshots in order: .ouroboros/playtest/round-2/01-shot.png" in first
     assert "Version 1, its screenshots in order: .ouroboros/playtest/round-1/01-shot.png" in second
@@ -1297,7 +1301,7 @@ async def test_a_first_build_that_beats_the_fix_kept_over_the_repair_is_put_back
 async def test_a_repair_that_cannot_be_played_again_is_left_as_it_is(tmp_path) -> None:
     app = _app(tmp_path)
     factory = _Factory(
-        ["NONE", PLAN, "- app.js: not drawn", "done", "NONE", "- app.js: dim", "done"]
+        ["NONE", PLAN, "- app.js: not drawn", "done", "NONE", "- app.js: dim", "done", "NONE"]
     )
     factory.actions[6] = _rewrites(app, index__html="<p>repaired</p>")
 
@@ -1320,7 +1324,7 @@ async def test_a_repair_that_cannot_be_played_again_is_left_as_it_is(tmp_path) -
     )
 
     assert (app / "index.html").read_text() == "<p>repaired</p>"
-    assert len(factory.created) == 7
+    assert len(factory.created) == 8
     record = result.meta["completion_pass"]
     assert record["replay_3"] == "play_failed"
     assert "kept_round" not in record
@@ -1354,7 +1358,7 @@ async def test_a_version_that_cannot_be_put_back_leaves_the_latest(tmp_path, mon
 
     monkeypatch.setattr(app_versions, "put_back", refuse)
     app = _app(tmp_path)
-    factory = _Factory([*FIXED, "2", "1"])
+    factory = _Factory([*FIXED, "2", "1", "NONE"])
     factory.actions[3] = _rewrites(app, index__html="<p>new</p>")
 
     result = await _complete(
@@ -1405,3 +1409,111 @@ def test_a_pick_compares_what_is_drawn_and_answers_with_one_number(tmp_path: Pat
 )
 def test_a_pick_reads_the_first_number_it_answers(reply: str | None, picked: int) -> None:
     assert completion_pass.parse_pick(reply) == picked
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("tail", "verdict"),
+    [
+        (["NONE"], "clean"),
+        ([None, "NONE"], "clean"),
+        ([None, None], "recheck_failed"),
+        ([""], "recheck_failed"),
+        (["probably fine"], "recheck_failed"),
+        (["- still saves"], "found"),
+    ],
+)
+async def test_last_review_is_bounded_and_read_only(tail, verdict):
+    factory = _Factory(["- broken", "done", "- still broken", "done", *tail])
+    result = await _complete(
+        factory,
+        browser_finder=lambda: None,
+        run_arguments={DELEGATED_PARENT_EFFECTIVE_TOOLS_ARG: ["Read", "Edit"]},
+    )
+    assert [call["tools"] for call in factory.calls] == [
+        ["Read"],
+        ["Read", "Edit"],
+        ["Read"],
+        ["Read", "Edit"],
+        *[["Read"]] * len(tail),
+    ]
+    assert len(factory.created) == 4 + len(tail)
+    assert all(r.closed for r in factory.runtimes)
+    assert factory.calls[-1]["prompt"] == factory.calls[2]["prompt"]
+    record = result.meta["completion_pass"]
+    assert record["final_recheck"] == verdict
+    assert record["recheck"] == "found"
+    assert record["status"] == ("fixed" if verdict == "clean" else "fix_failed")
+    assert record["repair"] == ("repaired" if verdict == "clean" else "repair_failed")
+    assert "Final review" in result.text_content
+    assert result.meta["status"] == "completed" and result.meta["success"]
+    assert not result.is_error
+
+
+@pytest.mark.asyncio
+async def test_cancel_during_final_review_propagates():
+    async def cancel():
+        raise asyncio.CancelledError
+
+    factory = _Factory(["- broken", "done", "- broken", "done", "NONE"], actions={4: cancel})
+    with pytest.raises(asyncio.CancelledError):
+        await _complete(factory, browser_finder=lambda: None)
+    assert len(factory.created) == 5
+    assert all(r.closed for r in factory.runtimes)
+
+
+@pytest.mark.asyncio
+async def test_failed_repair_can_leave_a_partial_write():
+    factory = _Factory(["- broken", "done", "- broken", None, None, "- saves early"])
+    result = await _complete(factory, browser_finder=lambda: None)
+    assert len(factory.created) == 6
+    assert factory.calls[-1]["tools"] == list(REVIEWER_TOOLS)
+    record = result.meta["completion_pass"]
+    assert record["repair"] == "repair_failed"
+    assert record["final_regressions"] == ["saves early"]
+
+
+@pytest.mark.asyncio
+async def test_replay_only_repair_cannot_silently_restore_autosave(tmp_path):
+    data = yaml.safe_load(_seed_content(expected=("Publish automatically.",)))
+    data["requester_answers"] = [
+        {"question": "How?", "answer": "Autosave and keep speaker labels."},
+        {"question": "Change?", "answer": "Withdraw autosave. Require confirmation."},
+    ]
+    factory = _Factory(
+        [
+            "NONE",
+            PLAN,
+            "- preview blank",
+            "done",
+            "NONE",
+            "- restore autosave and speaker labels",
+            "done",
+            "0",
+            "0",
+            "- saves early",
+        ]
+    )
+    player = _Player()
+    result = await _complete(
+        factory,
+        seed_content=yaml.safe_dump(data),
+        working_dir=_app(tmp_path),
+        browser_finder=lambda: "stub",
+        player=player,
+        run_arguments={DELEGATED_PARENT_EFFECTIVE_TOOLS_ARG: ["Read", "Edit"]},
+    )
+    assert len(player.calls) == 3 and len(factory.created) == 10
+    assert [i for i, c in enumerate(factory.calls) if "Edit" in c["tools"]] == [3, 6]
+    for call in factory.calls:
+        assert "Withdraw autosave. Require confirmation." in call["prompt"]
+        assert "Autosave and keep speaker labels." in call["prompt"]
+        assert "explicit correction or withdrawal" in call["prompt"]
+    repair = factory.calls[6]["prompt"]
+    assert "restore autosave and speaker labels" in repair
+    assert "round-2/01-shot.png" in repair
+    assert "To see the page after your changes" not in repair
+    assert "Publish automatically." not in repair
+    assert "Fix only defects consistent" in repair
+    assert factory.calls[-1] == factory.calls[4]
+    assert result.meta["completion_pass"]["final_recheck"] == "found"
