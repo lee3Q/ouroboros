@@ -1517,3 +1517,16 @@ async def test_replay_only_repair_cannot_silently_restore_autosave(tmp_path):
     assert "Fix only defects consistent" in repair
     assert factory.calls[-1] == factory.calls[4]
     assert result.meta["completion_pass"]["final_recheck"] == "found"
+
+
+@pytest.mark.asyncio
+async def test_final_review_timeout_does_not_retry_or_start_another_worker():
+    factory = _Factory(["- broken", "done", "- broken", "done", "NONE"])
+    factory.actions[4] = asyncio.Event().wait
+    result = await asyncio.wait_for(
+        _complete(factory, browser_finder=lambda: None, timeout_seconds=0.05), timeout=5
+    )
+    assert len(factory.created) == 5
+    assert factory.runtimes[-1].closed
+    assert result.meta["completion_pass"]["final_recheck"] == "recheck_failed"
+    assert result.meta["completion_pass"]["status"] == "fix_failed"

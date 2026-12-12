@@ -74,8 +74,11 @@ async def test_ballot_after_last_write(tmp_path, monkeypatch, withdrawn):
     ballot = tmp_path / "ballot.py"
     ballot.write_text("print('RED')\n")
     factory = _Factory(["- ignores blue", "done", "- still red", "done", "NONE"])
-    outputs = []
+    reviews = []
     queued = []
+
+    async def fix():
+        ballot.write_text("print('RED')\n")
 
     async def repair():
         code = "import sys\nprint(sys.argv[1].upper())\n"
@@ -84,20 +87,24 @@ async def test_ballot_after_last_write(tmp_path, monkeypatch, withdrawn):
         ballot.write_text(code)
 
     async def inspect_ballot():
-        outputs.append(
-            subprocess.check_output(
-                [sys.executable, ballot, "blue"], cwd=tmp_path, text=True
-            ).strip()
-        )
-        if (tmp_path / "transcript").exists():
+        # Read code only. Running it here would create the very side effect
+        # the queue and the independent executable control need to measure.
+        code = ballot.read_text()
+        reviews.append(code)
+        if "transcript" in code:
             factory.runtimes[-1].reply = "- ballot.py saved a transcript"
+        elif "RED" in code:
+            factory.runtimes[-1].reply = "- ballot.py ignores blue"
+        else:
+            factory.runtimes[-1].reply = "NONE"
 
-    factory.actions = {0: inspect_ballot, 2: inspect_ballot, 3: repair, 4: inspect_ballot}
+    factory.actions = {0: inspect_ballot, 1: fix, 2: inspect_ballot, 3: repair, 4: inspect_ballot}
     monkeypatch.setattr(runtime_factory, "create_agent_runtime", factory)
     monkeypatch.setattr(playtest, "find_browser", lambda: None)
 
     class Queue:
         async def handle(self, args):
+            assert not (tmp_path / "transcript").exists()
             queued.append(await _evaluate(tmp_path, args["acceptance_criteria"][0], False))
             assert args["working_dir"] == str(tmp_path)
             return Result.ok(MCPToolResult(content=(), meta={"job_id": "job_evaluate"}))
@@ -120,6 +127,19 @@ async def test_ballot_after_last_write(tmp_path, monkeypatch, withdrawn):
     finally:
         await store.close()
 
+    assert reviews == ["print('RED')\n", "print('RED')\n", ballot.read_text()]
+    assert ["Write" in c["tools"] for c in factory.calls] == [False, True, False, True, False]
+    for call in factory.calls:
+        assert all(term in call["prompt"] for term in ("Never store audio", AC, *HISTORY))
+    record = run.result_meta["completion_pass"]
+    assert record["final_recheck"] == ("found" if withdrawn else "clean")
+    assert record["final_regressions"] == (["ballot.py saved a transcript"] if withdrawn else [])
+    assert record["status"] == ("fix_failed" if withdrawn else "fixed")
+    assert record["repair"] == ("repair_failed" if withdrawn else "repaired")
+    assert (
+        subprocess.check_output([sys.executable, ballot, "blue"], cwd=tmp_path, text=True).strip()
+        == "BLUE"
+    )
     passed = (True, 1.0, "executed_pass")
     if withdrawn:
         # Counterfactual only. Coverage alone would accept the same violating bytes.
@@ -132,10 +152,3 @@ async def test_ballot_after_last_write(tmp_path, monkeypatch, withdrawn):
         assert queued == [passed]
         assert run.result_meta["chained_evaluate_job_id"] == "job_evaluate"
         assert not (tmp_path / "transcript").exists()
-    assert outputs == ["RED", "RED", "BLUE"]
-    assert ["Write" in c["tools"] for c in factory.calls] == [False, True, False, True, False]
-    for call in factory.calls:
-        assert all(term in call["prompt"] for term in ("Never store audio", AC, *HISTORY))
-    record = run.result_meta["completion_pass"]
-    assert record["final_recheck"] == ("found" if withdrawn else "clean")
-    assert record["final_regressions"] == (["ballot.py saved a transcript"] if withdrawn else [])
