@@ -1444,3 +1444,137 @@ async def test_sales_table_cannot_continue_on_stderr(wrapped: bool) -> None:
     )
     result = await _evaluate_stage1_only(MechanicalConfig(coverage_command=command))
     assert result.acceptance_state is AcceptanceState.UNVERIFIED
+
+
+_PASSING = "TOTAL 1 0 100%\n"
+_X1 = "| Region | Revenue | Cost | Margin % |\n| --- | ---: | ---: | ---: |\n"
+
+
+def _event(text: str, test: str = "A", package: str = "p") -> str:
+    return json.dumps({"Action": "output", "Package": package, "Test": test, "Output": text})
+
+
+def _sales_body(suffix: str) -> str:
+    return f"| East | 4{suffix} | 3{suffix} | 25% |\n"
+
+
+@pytest.mark.parametrize("suffix", ["", ".00"], ids=["integer", "decimal"])
+@pytest.mark.parametrize("variant", ["item", "region", "tabs", "crlf", "mixed", "multi", "json"])
+@pytest.mark.asyncio
+async def test_sales_amount_pairs(suffix: str, variant: str) -> None:
+    header = _X1 if variant == "region" else _SALES
+    body = _sales_body(suffix)
+    if variant == "mixed":
+        body = body.replace("3.00", "3")
+    if variant == "multi":
+        body += "| West | 0 | 0 | 0% |\n"
+    table = header + body + _BOLD_TOTAL
+    if variant == "tabs":
+        table = table.replace(" ", "\t")
+    if variant == "crlf":
+        table = table.replace("\n", "\r\n")
+    if variant == "json":
+        table = _event(table[:-12]) + "\n" + _event(table[-12:])
+    result = await _evaluate_stage1_only(
+        MechanicalConfig(coverage_command=_printing(_PASSING + table))
+    )
+    assert parse_coverage_from_output(table) is None
+    assert parse_coverage_from_output("TOTAL 4 3 25%\n" + table) == 0.25
+    assert result.stage1_result is not None
+    assert result.stage1_result.coverage_score == 1.0
+    assert result.final_approved
+
+
+@pytest.mark.parametrize("sales", ["4", "4.0", "4.00"])
+@pytest.mark.parametrize("cost", ["3", "3.0", "3.00"])
+def test_sales_amount_invariance(sales: str, cost: str) -> None:
+    table = _SALES + f"| East | {sales} | {cost} | 25% |\n" + _BOLD_TOTAL
+    for score in (0, 25, 69, 70, 100):
+        plain = f"Coverage: {score}%"
+        for output in (plain + "\n" + table, table + "\n" + plain):
+            assert parse_coverage_from_output(output) == score / 100
+
+
+@pytest.mark.parametrize(
+    "amount", ["+4", "-4", "4,00", "4,000", ".4", "4.", "4.01", "4.000", "4e0", "４.00", "5.00"]
+)
+def test_sales_amount_uncertain(amount: str) -> None:
+    body = _sales_body(".00").replace("4.00", amount)
+    assert parse_coverage_from_output(_PASSING + _SALES + body + _BOLD_TOTAL) is None
+
+
+def _sales_boundaries(suffix: str) -> dict[str, tuple[str, str]]:
+    start = _SALES + _sales_body(suffix)
+    end = _BOLD_TOTAL
+    table = start + end + "\n"
+    wrapped = _event(start) + "\n"
+    return {
+        "blank": (start + "\n" + end, ""),
+        "heading": (start + "## Report\n" + end, ""),
+        "adjacent": (start + _COVER + end, ""),
+        "before": (_COVER + end + "\n" + table, ""),
+        "after": (table + _COVER + end, ""),
+        "standalone": (table + end, ""),
+        "branch": (start + end.replace("**25%", "**2** | **1** | **25%"), ""),
+        "decorated": (start + "\x1b[31m" + end, ""),
+        "plain": (table + "TOTAL 4 3 25%", ""),
+        "stderr": (start.rstrip(), end),
+        "json-stderr": (wrapped.rstrip(), _event(end)),
+        "package": (wrapped + _event(end, package="q"), ""),
+        "test": (wrapped + _event(end, test="B"), ""),
+        "lifecycle": (wrapped + '{"Action":"pass","Package":"p"}\n' + _event(end), ""),
+        "log": (wrapped + "next report\n" + _event(end), ""),
+        "json-blank": (wrapped + "\n" + _event(end), ""),
+        "json-adjacent": (_event(start + _COVER + end), ""),
+        "json-fragment": (_event(table + end[:6]) + "\n" + _event(end[6:]), ""),
+        "json-no-newline": (_event(start.rstrip()), _event(end)),
+        "json-plain": (wrapped + _event("TOTAL 4 3 25%"), ""),
+        "stderr-report": (table, _COVER + end),
+    }
+
+
+@pytest.mark.parametrize("suffix", ["", ".00"], ids=["integer", "decimal"])
+@pytest.mark.parametrize("case", _sales_boundaries(""))
+@pytest.mark.asyncio
+async def test_sales_boundaries(suffix: str, case: str) -> None:
+    stdout, stderr = _sales_boundaries(suffix)[case]
+    command = (
+        sys.executable,
+        "-c",
+        f"import sys; sys.stdout.write({_PASSING + stdout!r}); sys.stderr.write({stderr!r})",
+    )
+    result = await _evaluate_stage1_only(MechanicalConfig(coverage_command=command))
+    assert result.acceptance_state is AcceptanceState.UNVERIFIED
+
+
+@pytest.mark.parametrize("suffix", ["", ".00"], ids=["integer", "decimal"])
+@pytest.mark.parametrize("mixed", [False, True])
+@pytest.mark.asyncio
+async def test_sales_real_reports(tmp_path: Path, suffix: str, mixed: bool) -> None:
+    pytest.importorskip("coverage")
+    (tmp_path / "high.py").write_text("x = 1\n")
+    (tmp_path / "low.py").write_text("if __name__ == '__main__':\n    x=1\n    y=2\n    z=3\n")
+    table = _X1 + _sales_body(suffix) + _BOLD_TOTAL
+    script = f"""
+import os, coverage
+os.chdir({str(tmp_path)!r})
+cov = coverage.Coverage(config_file=False, data_file=None)
+cov.start()
+import high
+cov.stop()
+cov.report(morfs=['high.py'])
+print({table!r})
+if {mixed!r}:
+    cov.start()
+    import low
+    cov.stop()
+    assert cov.report(morfs=['low.py'], output_format='markdown') == 25
+"""
+    cmd = (sys.executable, "-c", script)
+    output = subprocess.check_output(cmd, text=True)
+    assert "100%" in output
+    if mixed:
+        assert "**25%**" in output.split(table)[1]
+    result = await _evaluate_stage1_only(MechanicalConfig(coverage_command=cmd))
+    assert result.final_approved is (not mixed)
+    assert parse_coverage_from_output(output) == (None if mixed else 1.0)
