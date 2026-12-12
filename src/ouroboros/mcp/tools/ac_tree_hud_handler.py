@@ -92,6 +92,13 @@ def _coerce_int(value: object, default: int) -> int:
     return default
 
 
+def _hud_integer_argument(value: object, default: int) -> int:
+    """JSON Schema integers include floats with no fractional part."""
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    return _coerce_int(value, default)
+
+
 def _coerce_non_empty_string(value: object) -> str | None:
     """Return a stripped string when present."""
     if isinstance(value, str):
@@ -1434,9 +1441,9 @@ class ACTreeHUDHandler:
     ) -> Result[MCPToolResult, MCPServerError]:
         """Render the current AC tree HUD for a session."""
         session_id = _coerce_non_empty_string(arguments.get("session_id")) or ""
-        cursor = max(0, _coerce_int(arguments.get("cursor"), 0))
+        cursor = max(0, _hud_integer_argument(arguments.get("cursor"), 0))
         view = _normalize_hud_view(arguments.get("view"))
-        max_nodes = max(1, _coerce_int(arguments.get("max_nodes"), _DEFAULT_MAX_NODES))
+        max_nodes = max(1, _hud_integer_argument(arguments.get("max_nodes"), _DEFAULT_MAX_NODES))
 
         if not session_id:
             return Result.ok(
