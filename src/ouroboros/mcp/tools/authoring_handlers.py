@@ -1004,7 +1004,7 @@ class GenerateSeedHandler:
             return hold("Invalid approval manifest or Seed")
         except ValueError as exc:
             return hold(str(exc))
-        doc = yaml.safe_dump(seed.to_dict(), allow_unicode=True, sort_keys=False)
+        doc = yaml.safe_dump(seed.to_dict(), allow_unicode=False, sort_keys=False)
         text = (
             f"Seed Generated Successfully\nSeed ID: {seed.metadata.seed_id}\n"
             f"Interview ID: {session_id}\nAmbiguity Score: {seed.metadata.ambiguity_score:.2f}\n"

@@ -14,3 +14,4 @@ for flag in [True, False]:
         n += 1
         fail += yaml.safe_load(doc)["value"] != text
     print(flag, n, fail)
+    assert n == 336 and fail == (42 if flag else 0)

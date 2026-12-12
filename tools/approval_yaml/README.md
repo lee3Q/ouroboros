@@ -3,16 +3,20 @@
 M4 `936990398e015fd8281d680f99a2d8465760e809` includes F2
 `716b5ae98823cc3782669090c0b5e478b547af88`. The approval path returns
 from `GenerateSeedHandler._from_manifest` before session-context dispatch.
-Its own YAML dump emits a literal U+0085 that PyYAML reads as U+0020.
-Changing only the session-context response cannot repair this path.
+M4 emits a literal U+0085 that PyYAML reads as U+0020. The approved
+response now uses allow_unicode=False so the reader decodes the original
+code point. Previously folded files cannot distinguish a lost NEL from
+an intentional space. Regenerate them from the original approved inputs.
 
 ## One-minute review
 
-Compare `restore` and `nel` in [before.jsonl](before.jsonl).
-I3 supplies `Keep A\u0085B verbatim.` and direct U1 save/load preserves it.
-The parsed SDK result, coordinator contract, runner input, five completion
-prompts and evaluation queue all carry the space. Three executions of
-the retained file print `A B`. Stage 1 checks coverage only.
+Compare [before.jsonl](before.jsonl) with [after.jsonl](after.jsonl).
+The restore control should be identical. In the NEL case, I3 supplies
+`Keep A\u0085B verbatim.` and direct U1 save/load preserves it in both runs.
+Before the fix the parsed SDK result, coordinator contract, runner input,
+five completion prompts and evaluation queue carry the space. With the fix
+they preserve U+0085. The last line in all three file executions changes
+from `A B` to `A\u0085B`. Stage 1 checks coverage only and accepts both.
 
 [contract.py](contract.py) compares literal approved wording against the
 existing Auto extractor, safe_load, Seed.model_validate and sourced scope.
@@ -50,8 +54,9 @@ The inherited guard restricts the test child and descendants via seccomp
 (socket, connect, io_uring_setup), temporary HOME and provider PATH stubs.
 It checks for stub attempts. It does not audit arbitrary absolute exec paths.
 
-On M4 the replay requires the known NEL failure (8 other contract checks
-pass), 66 related unit passes, 109 pinned overlay passes and the M4 SDK
-probe including a float. A successful replay confirms the defect.
-The standalone comparison lost 42/336 values with allow_unicode=True
-and 0/336 with False. This comparison does not change the product.
+The same contract suite runs twice. M4 must fail only the NEL case
+(8 passed), then all 9 must pass with the fix. The fixed checkout also
+runs 66 related unit tests, 109 pinned overlay tests and the M4 SDK
+probe including a float. The independent PyYAML comparison expects
+42/336 changed values with allow_unicode=True and 0/336 with False.
+Only restore and NEL go through the full targeted stdio replay.
