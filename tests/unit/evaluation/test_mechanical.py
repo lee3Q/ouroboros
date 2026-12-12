@@ -1578,3 +1578,23 @@ if {mixed!r}:
     result = await _evaluate_stage1_only(MechanicalConfig(coverage_command=cmd))
     assert result.final_approved is (not mixed)
     assert parse_coverage_from_output(output) == (None if mixed else 1.0)
+
+
+@pytest.mark.parametrize("margin", ["0%", "25.00%", "100%"])
+def test_sales_decimal_unrelated_margin(margin: str) -> None:
+    total = _BOLD_TOTAL.replace("25%", margin)
+    assert parse_coverage_from_output(_PASSING + _SALES + _sales_body(".00") + total) is None
+
+
+@pytest.mark.parametrize("separator", ["\f", "\v", "\r", "\u2028"])
+def test_sales_page_break(separator: str) -> None:
+    prefix = _SALES + _sales_body(".00").rstrip() + separator
+    assert parse_coverage_from_output(_PASSING + prefix + _BOLD_TOTAL) is None
+
+
+def test_sales_json_fragment_across_tests() -> None:
+    table = _SALES + _sales_body(".00") + _BOLD_TOTAL
+    for cut in range(1, len(table)):
+        left = _PASSING + _event(table[:cut]) + "\n"
+        assert parse_coverage_from_output(left + _event(table[cut:])) == 1.0
+        assert parse_coverage_from_output(left + _event(table[cut:], test="B")) is None

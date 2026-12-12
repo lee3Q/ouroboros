@@ -303,11 +303,35 @@ def parse_coverage_from_output(output: str) -> float | None:
             or (unicodedata.category(char) not in {"Cc", "Cf"} and char != "\ufffd")
         )
 
-    def markdown_rows(text: str) -> Iterator[tuple[str, bool]]:
+    def amount(cell: str) -> bool:
+        # Only extend integer amounts to equivalent tenths or cents. A third
+        # digit could be a grouping separator. Never round monetary values.
+        return cell.isdecimal() or bool(re.fullmatch(r"[0-9]+\.00?", cell))
+
+    def markdown_rows(text: str, breaks: list[int] | None = None) -> Iterator[tuple[str, bool]]:
         """Exempt only an intact sales total inside a contiguous, delimited table."""
         expecting_rule = in_sales = False
         fence = ""
-        for row in text.splitlines():
+        boundaries = iter(breaks or ())
+        boundary = next(boundaries, None)
+        offset = 0
+        decimal_body = False
+        sums: list[int] | None = None
+        margin: str | None = None
+        for raw in text.splitlines(keepends=True):
+            row = raw.splitlines()[0]
+            end = offset + len(raw)
+            stitched = False
+            while boundary is not None and boundary < end:
+                expecting_rule = in_sales = False
+                stitched |= boundary > offset
+                boundary = next(boundaries, None)
+            offset = end
+            # A stitched row or page break can veto but cannot establish a table.
+            if stitched or raw[len(row) :] not in ("", "\n", "\r\n"):
+                expecting_rule = in_sales = False
+                yield row, False
+                continue
             stripped = row.strip(" \t")
             if fence:
                 if stripped.startswith(fence) and not stripped.strip(fence[0]):
@@ -318,19 +342,42 @@ def parse_coverage_from_output(output: str) -> float | None:
                 cells = [cell.strip(" \t").casefold() for cell in stripped[1:-1].split("|")]
                 if expecting_rule and all(re.fullmatch(r":?-{3,}:?", cell) for cell in cells):
                     expecting_rule, in_sales = False, True
+                    decimal_body = False
+                    sums = [0, 0]
+                    margin = None
                     yield row, False
                     continue
                 if in_sales and re.fullmatch(markdown_total, stripped):
                     in_sales = False
-                    yield row, True
+                    # A newly exempted decimal table must also account for
+                    # both bold counts. Keep the existing integer contract.
+                    matches_body = (
+                        sums is not None
+                        and cells[1:3] == [f"**{n}**" for n in sums]
+                        and cells[3] == f"**{margin}**"
+                    )
+                    yield row, not decimal_body or matches_body
                     continue
                 if (
                     in_sales
                     and cells[0]
                     and cells[0].strip("*_ ") not in {"total", "합계", "총계"}
-                    and all(cell.isdecimal() for cell in cells[1:3])
+                    and all(amount(cell) for cell in cells[1:3])
                     and re.fullmatch(r"\d+(?:\.\d+)?%", cells[3])
                 ):
+                    amounts = cells[1:3]
+                    decimal_body |= any("." in cell for cell in amounts)
+                    # Bound conversion and avoid guessing a blended margin.
+                    if any(len(cell) > 32 or not cell.isascii() for cell in amounts):
+                        sums = None
+                    elif sums is not None:
+                        values = [int(cell.partition(".")[0]) for cell in amounts]
+                        sums[0] += values[0]
+                        sums[1] += values[1]
+                        if any(values):
+                            if margin is not None and margin != cells[3]:
+                                sums = None
+                            margin = cells[3]
                     yield row, False
                     continue
                 # A new header replaces the previous table even without a blank line.
@@ -375,15 +422,16 @@ def parse_coverage_from_output(output: str) -> float | None:
     import json
 
     streams: dict[str, str] = {}
-    interrupted: set[str] = set()
+    breaks: dict[str, list[int]] = {}
+    previous: tuple[str, str] | None = None
+    segment = ""
     stream_size = 0
     event_count = 0
     for row in output.splitlines():
         if not row.lstrip().startswith("{"):
             # Keep joining fragments for refusal detection, but never infer a
             # sales table across a break in JSON output (including stderr).
-            if not row.strip():
-                interrupted.update(streams)
+            previous = None
             continue
         # Unparseable or oversized JSON-shaped output must not hide another
         # coverage dialect beside a seemingly supported measurement.
@@ -394,6 +442,7 @@ def parse_coverage_from_output(output: str) -> float | None:
         except (ValueError, TypeError, RecursionError):
             return None
         if not isinstance(event, dict) or event.get("Action") != "output":
+            previous = None
             continue
         package = event.get("Package")
         if not isinstance(package, str):
@@ -414,7 +463,22 @@ def parse_coverage_from_output(output: str) -> float | None:
             or (package not in streams and len(streams) >= 64)
         ):
             return None
-        streams[package] = streams.get(package, "") + text
+        test = event.get("Test", "")
+        if not isinstance(test, str):
+            return None
+        prior = streams.get(package, "")
+        if previous != (package, test):
+            if prior:
+                breaks.setdefault(package, []).append(len(prior))
+            segment = ""
+        previous = (package, test)
+        segment += text
+        streams[package] = prior + text
+        # Check both stitched fragments and the independent segment. Without
+        # a trailing newline an earlier event could swallow the next TOTAL.
+        views = [markdown_rows(streams[package], breaks.get(package))]
+        if package in breaks:
+            views.append(markdown_rows(segment))
         # Escapes can also conceal Cc/Cf or replacement characters until decoding.
         if any(
             "\x1b" in line
@@ -422,12 +486,13 @@ def parse_coverage_from_output(output: str) -> float | None:
             or re.match(candidate_pattern, line, re.IGNORECASE)
             or re.match(go_coverage, line, re.IGNORECASE)
             or re.match(jest_coverage, line, re.IGNORECASE)
-            or ((not sales_total or package in interrupted) and re.match(markdown_total, line))
+            or (not sales_total and re.match(markdown_total, line))
             or re.match(tarpaulin_coverage, line, re.IGNORECASE)
             or re.fullmatch(bare_coverage, line)
             or re.fullmatch(lcov, line)
             or re.search(xml_coverage, line, re.IGNORECASE)
-            for row, sales_total in markdown_rows(streams[package])
+            for view in views
+            for row, sales_total in view
             for line in (re.sub(r"\x1b\[[0-9;]{0,32}m", "", row), detection_text(row))
         ):
             return None
