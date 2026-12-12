@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 from pathlib import Path
+import subprocess
+from unittest.mock import MagicMock
+
+import pytest
 
 from ouroboros.auto.ledger import (
     LedgerEntry,
@@ -13,7 +17,9 @@ from ouroboros.auto.ledger import (
 from ouroboros.auto.ledger_seed import (
     brownfield_context_from_cwd,
     synthesize_seed_from_ledger,
+    workspace_has_existing_code,
 )
+from ouroboros.bigbang.interview import InterviewEngine
 from ouroboros.core.seed import BrownfieldContext
 
 
@@ -42,6 +48,43 @@ def _complete_ledger(goal: str = "Build a CLI tool that prints hello.") -> SeedD
             ),
         )
     return ledger
+
+
+@pytest.mark.parametrize(
+    ("files", "existing"),
+    [
+        ((), False),
+        (("README.md",), False),
+        (("README.md", "docs/ko/시작.rst", "LICENSE"), False),
+        (("README.md", "src/main.py"), True),
+        (("README.md", "docs/conf.py"), True),
+        (("README.md", "package.json"), True),
+    ],
+)
+async def test_interview_and_auto_agree_on_existing_code(
+    tmp_path: Path, files: tuple[str, ...], existing: bool
+) -> None:
+    """Documentation alone must not prompt questions about existing code (#3074)."""
+    root = tmp_path / "project"
+    subprocess.run(["git", "init", "-q", str(root)], check=True, timeout=10)
+    for name in files:
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+    if files:
+        subprocess.run(["git", "-C", str(root), "add", "."], check=True, timeout=10)
+
+    engine = InterviewEngine(llm_adapter=MagicMock(), state_dir=tmp_path / "state", model="test")
+    state = (await engine.start_interview("Build a race timer.", cwd=str(root))).value
+    prompt = engine.prepare_next_question(state).value.system_prompt
+
+    assert state.is_brownfield is existing
+    assert bool(state.codebase_paths) is existing
+    assert ("This is a BROWNFIELD project." in prompt) is existing
+    assert workspace_has_existing_code(root) is existing
+    assert brownfield_context_from_cwd(root).project_type == (
+        "brownfield" if existing else "greenfield"
+    )
 
 
 class TestBrownfieldContextFromCwd:

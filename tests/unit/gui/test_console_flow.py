@@ -568,6 +568,7 @@ async def test_interview_and_seed_adapters_run_in_the_chat_folder_with_the_handl
     assert str(folder) != os.getcwd()
     llm = backend or None
 
+    monkeypatch.setattr(authoring_handlers, "_DATA_DIR", tmp_path / "interviews")
     # What the handlers build for themselves (no cwd).
     own = _Recorder()
     monkeypatch.setattr(authoring_handlers, "create_llm_adapter", own)
@@ -601,6 +602,15 @@ async def test_interview_and_seed_adapters_run_in_the_chat_folder_with_the_handl
     # The handler keeps an injected adapter's prompt mode; this one matches its own.
     assert engine.suppress_tool_use_prompt_cues == own_engine.suppress_tool_use_prompt_cues
     assert engine.model == own_engine.model
+
+    # Console passes a populated folder only for an explicit existing project.
+    _git(folder, "init", "-q")
+    (folder / "README.md").touch()
+    selected = await engine.start_interview("Extend the guide", "selected", cwd=str(folder))
+    inferred = await own_engine.start_interview("Build a timer", "inferred", cwd=str(folder))
+    assert selected.value.is_brownfield
+    assert selected.value.codebase_paths == [{"path": str(folder), "role": "primary"}]
+    assert not inferred.value.is_brownfield
 
 
 class _FolderProbingHandlers:

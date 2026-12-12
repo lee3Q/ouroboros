@@ -1390,6 +1390,7 @@ class InterviewHandler:
     fanout_registry: FanoutRegistry | None = field(default=None, repr=False)
     suppress_tool_use_prompt_cues: bool = False
     findings_store: Any | None = field(default=None, repr=False)
+    include_documentation: bool = field(default=False, kw_only=True)
 
     def __post_init__(self) -> None:
         """Initialize event store."""
@@ -2142,13 +2143,7 @@ class InterviewHandler:
             )
             state.merge_turn_context(turn_context)
             plugin_state = state
-            # Detect brownfield
-            if cwd:
-                from ouroboros.bigbang.explore import detect_brownfield
-
-                if detect_brownfield(cwd):
-                    state.is_brownfield = True
-                    state.codebase_paths = [{"path": cwd, "role": "primary"}]
+            state.detect_project(cwd, include_documentation=self.include_documentation)
 
             # Persist — propagate failure instead of silently ignoring
             save_result = await _plugin_save_state(state_dir, state)
@@ -2316,7 +2311,7 @@ class InterviewHandler:
             engine.temperature = template.temperature
             engine.max_tokens = template.max_tokens
         elif template is not None:
-            engine = template
+            return template, llm_adapter
         else:
             engine = InterviewEngine(
                 llm_adapter=llm_adapter,
@@ -2324,6 +2319,7 @@ class InterviewHandler:
                 model=get_llm_model_for_role("interview", backend=backend),
                 suppress_tool_use_prompt_cues=suppress_question_tool_cues,
             )
+        engine.include_documentation = self.include_documentation
         return engine, llm_adapter
 
     async def _handle_start(

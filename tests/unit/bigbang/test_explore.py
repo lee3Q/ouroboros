@@ -55,6 +55,49 @@ class TestDetectBrownfield:
         (tmp_path / ".ouroboros").mkdir()
 
         assert detect_brownfield(tmp_path) is False
+        assert detect_brownfield(tmp_path, include_documentation=True) is False
+
+    def test_documentation_does_not_hide_untracked_source(self, tmp_path: Path) -> None:
+        (tmp_path / ".git").mkdir()
+        (tmp_path / ".git/HEAD").touch()
+        (tmp_path / "README.txt").touch()
+        (tmp_path / "docs").mkdir()
+        (tmp_path / "docs/PLAN.MD").touch()
+        assert detect_brownfield(tmp_path) is False
+        assert detect_brownfield(tmp_path, include_documentation=True) is True
+
+        (tmp_path / "docs/build").touch()
+        assert detect_brownfield(tmp_path) is True
+
+    def test_readme_beside_hidden_source_is_still_an_existing_project(self, tmp_path: Path) -> None:
+        (tmp_path / ".git").mkdir()
+        (tmp_path / ".git/HEAD").touch()
+        (tmp_path / ".github/actions").mkdir(parents=True)
+        (tmp_path / ".github/actions/main.py").touch()
+        (tmp_path / "README.md").touch()
+
+        assert detect_brownfield(tmp_path) is True
+
+    def test_documentation_symlink_is_not_followed(self, tmp_path: Path) -> None:
+        (tmp_path / ".git").mkdir()
+        (tmp_path / ".git/HEAD").touch()
+        target = tmp_path / ".external"
+        target.mkdir()
+        try:
+            (tmp_path / "docs").symlink_to(target, target_is_directory=True)
+        except OSError:
+            pytest.skip("Creating directory symlinks requires platform support")
+        assert detect_brownfield(tmp_path) is True
+
+    def test_incomplete_documentation_scan_stays_brownfield(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        (tmp_path / ".git").mkdir()
+        (tmp_path / ".git/HEAD").touch()
+        (tmp_path / "docs").mkdir()
+        (tmp_path / "docs/intro.md").touch()
+        monkeypatch.setattr("ouroboros.bigbang.explore._MAX_DOCUMENTATION_ENTRIES", 1)
+        assert detect_brownfield(tmp_path) is True
 
     def test_detect_brownfield_linked_worktree_without_manifest(self, tmp_path: Path) -> None:
         git_dir = tmp_path / "git-metadata"
