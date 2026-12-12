@@ -234,7 +234,11 @@ class _Handlers:
         llm = self.backend if self.backend and _supports_llm(self.backend) else None
         self._interview_adapter = _FolderAdapter("interview", llm)
         self._interview_inner = InterviewHandler(
-            llm_backend=llm, agent_runtime_backend=backend, llm_adapter=self._interview_adapter
+            llm_backend=llm,
+            agent_runtime_backend=backend,
+            llm_adapter=self._interview_adapter,
+            # Only explicit existing-project choices pass a populated folder here.
+            include_documentation=True,
         )
         self._match_prompt_mode()
         self.interview_handler = RecordingInterviewHandler(self._interview_inner)

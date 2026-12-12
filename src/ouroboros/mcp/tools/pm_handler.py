@@ -638,7 +638,7 @@ class PMInterviewHandler:
                 if cwd:
                     from ouroboros.bigbang.explore import detect_brownfield
 
-                    if detect_brownfield(cwd):
+                    if detect_brownfield(cwd, include_documentation=True):
                         state.is_brownfield = True
                         state.codebase_paths = [{"path": cwd, "role": "primary"}]
 

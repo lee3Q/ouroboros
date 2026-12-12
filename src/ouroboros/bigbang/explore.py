@@ -49,6 +49,7 @@ _CONFIG_FILES: dict[str, str] = {
 _GITDIR_PREFIX = "gitdir: "
 _MAX_GIT_POINTER_BYTES = 4096
 _MAX_DOCUMENTATION_ENTRIES = 256
+_CHECKOUT_METADATA = {".git", ".gitignore", ".gitkeep", ".gitattributes", ".ouroboros"}
 
 # File extensions for type discovery
 _TYPE_PATTERNS: dict[str, list[str]] = {
@@ -527,9 +528,8 @@ def _has_git_metadata(root: Path) -> bool:
 def detect_brownfield(cwd: str | Path, *, include_documentation: bool = False) -> bool:
     """Detect whether a directory is a brownfield project.
 
-    A recognised config file is sufficient. In a valid Git checkout, ignore
-    hidden root entries and starter documentation so the first interview
-    question does not assume there is existing code to preserve (#3074).
+    A recognised config file is sufficient. A checkout still needs a visible
+    root entry. Starter documentation alone does not imply existing code (#3074).
     Callers validating an explicit project selection can count documentation
     as project content without assuming it implements any behavior.
     """
@@ -539,9 +539,10 @@ def detect_brownfield(cwd: str | Path, *, include_documentation: bool = False) -
             return True
         if not _has_git_metadata(root):
             return False
-        if include_documentation:
-            return any(not entry.name.startswith(".") for entry in root.iterdir())
-        return _has_project_content(root)
+        with os.scandir(root) as entries:
+            if not any(not entry.name.startswith(".") for entry in entries):
+                return False
+        return include_documentation or _has_project_content(root)
     except OSError:
         return False
 
@@ -555,7 +556,8 @@ def _has_project_content(root: Path) -> bool:
         try:
             with os.scandir(directory) as entries:
                 for entry in entries:
-                    if directory == root and entry.name.startswith("."):
+                    # Other hidden directories can contain source beside a README.
+                    if directory == root and entry.name in _CHECKOUT_METADATA:
                         continue
                     if not remaining or entry.is_junction():
                         return True

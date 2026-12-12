@@ -55,6 +55,7 @@ class TestDetectBrownfield:
         (tmp_path / ".ouroboros").mkdir()
 
         assert detect_brownfield(tmp_path) is False
+        assert detect_brownfield(tmp_path, include_documentation=True) is False
 
     def test_documentation_does_not_hide_untracked_source(self, tmp_path: Path) -> None:
         (tmp_path / ".git").mkdir()
@@ -63,8 +64,18 @@ class TestDetectBrownfield:
         (tmp_path / "docs").mkdir()
         (tmp_path / "docs/PLAN.MD").touch()
         assert detect_brownfield(tmp_path) is False
+        assert detect_brownfield(tmp_path, include_documentation=True) is True
 
         (tmp_path / "docs/build").touch()
+        assert detect_brownfield(tmp_path) is True
+
+    def test_readme_beside_hidden_source_is_still_an_existing_project(self, tmp_path: Path) -> None:
+        (tmp_path / ".git").mkdir()
+        (tmp_path / ".git/HEAD").touch()
+        (tmp_path / ".github/actions").mkdir(parents=True)
+        (tmp_path / ".github/actions/main.py").touch()
+        (tmp_path / "README.md").touch()
+
         assert detect_brownfield(tmp_path) is True
 
     def test_documentation_symlink_is_not_followed(self, tmp_path: Path) -> None:

@@ -434,6 +434,14 @@ class InterviewState(BaseModel):
         self.mark_updated()
         return True
 
+    def detect_project(self, cwd: str | None, *, include_documentation: bool) -> None:
+        """Set primary context for a new interview, including explicit project choices."""
+        from ouroboros.bigbang.explore import detect_brownfield
+
+        if cwd and detect_brownfield(cwd, include_documentation=include_documentation):
+            self.is_brownfield = True
+            self.codebase_paths = [{"path": cwd, "role": "primary"}]
+
     def merge_turn_context(self, context: InterviewTurnContext | None) -> bool:
         """Merge bounded adapter input and invalidate only requirement changes."""
         if context is None:
@@ -902,6 +910,7 @@ class InterviewEngine:
     # Requires a stored per-dimension ambiguity breakdown; falls back to the
     # single call when no breakdown or no valid candidate is available.
     question_candidate_panel: bool = False
+    include_documentation: bool = field(default=False, kw_only=True)
 
     def __post_init__(self) -> None:
         """Ensure state directory exists."""
@@ -966,15 +975,7 @@ class InterviewEngine:
             initial_context=initial_context,
         )
 
-        # Auto-detect brownfield projects from CWD.
-        # codebase_paths is informational only — the main session (not MCP)
-        # handles codebase exploration directly via Read/Glob/Grep.
-        if cwd:
-            from ouroboros.bigbang.explore import detect_brownfield
-
-            if detect_brownfield(cwd):
-                state.is_brownfield = True
-                state.codebase_paths = [{"path": cwd, "role": "primary"}]
+        state.detect_project(cwd, include_documentation=self.include_documentation)
 
         log.info(
             "interview.started",
