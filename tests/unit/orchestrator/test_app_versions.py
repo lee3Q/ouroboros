@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import os
 from pathlib import Path
 
@@ -169,6 +170,32 @@ def test_a_put_back_that_fails_part_way_is_undone(tmp_path, monkeypatch) -> None
 
     assert (app / "index.html").read_text() == "<p>new</p>"
     assert sorted(p.name for p in app.iterdir()) == ["index.html", "run.sh"]
+
+
+def test_a_failed_put_back_frees_the_last_inode_before_restoring_the_page(
+    tmp_path, monkeypatch
+) -> None:
+    app = _app(tmp_path)
+    version = keep(app)
+    assert version is not None
+    (app / "index.html").write_text("<p>new</p>")
+    (app / "src" / "game.js").unlink()
+    (app / "src").rmdir()
+    save = app_versions.save_in
+
+    def save_with_one_spare_inode(dir_fd: int, name: str, data: bytes, mode: int) -> None:
+        # Recreating src uses the last inode. Each atomic write needs a temporary file.
+        if (app / "src").exists():
+            raise OSError(errno.ENOSPC, "No space left on device")
+        save(dir_fd, name, data, mode)
+
+    monkeypatch.setattr(app_versions, "save_in", save_with_one_spare_inode)
+    with pytest.raises(OSError) as failure:
+        put_back(app, version)
+
+    assert failure.value.errno == errno.ENOSPC
+    assert not (app / "src").exists()
+    assert (app / "index.html").read_text() == "<p>new</p>"
 
 
 def test_a_failed_put_back_leaves_a_directory_that_held_something_else(
