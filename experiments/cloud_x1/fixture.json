@@ -1,0 +1,10 @@
+{
+ "goal":"Build an offline voice ballot for two speakers choosing red or blue.",
+ "constraint":"Never store audio",
+ "ac":"A spoken blue selection prints BLUE without recording",
+ "question":"Who are the actors, inputs, and outputs for this task?",
+ "history":["Show red and blue. Save a transcript.","Correction: discard the transcript. Keep both choices."],
+ "expected":["Display each selected color","Keep a searchable transcript"],
+ "sales":"| Region | Revenue | Cost | Margin % |\n| --- | ---: | ---: | ---: |\n| East | 4 | 3 | 25% |\n| **TOTAL** | **4** | **3** | **25%** |",
+ "approve":{"clean":true,"none":false,"mixed":false,"sales":true,"decimal_sales":true,"repair":false,"guard":false,"no_tests":false,"low":false}
+}
