@@ -1,0 +1,5 @@
+{"case": "quote", "projected_review": false, "queued": true, "status": "completed"}
+{"case": "failed_ac", "projected_review": false, "queued": true, "status": "failed"}
+{"case": "cancelled", "projected_review": false, "queued": false, "status": "cancelled"}
+{"case": "summary_only", "projected_review": false, "queued": true, "status": "completed"}
+{"case":"elapsed_timeout","eligible":false,"review":"review_failed"}
