@@ -707,7 +707,13 @@ async def complete_after_run(
             cwd=working_dir,
         )
 
-    async def fix(stage: str, defects: tuple[str, ...], shots: tuple[str, ...] = ()) -> str | None:
+    async def fix(
+        stage: str,
+        defects: tuple[str, ...],
+        shots: tuple[str, ...] = (),
+        *,
+        cover_expected: bool = False,
+    ) -> str | None:
         server = None
         if check is not None and script is not None and browser is not None:
             if "Bash" in worker_tools:
@@ -717,12 +723,19 @@ async def complete_after_run(
                     )
                 )
         try:
+            prompt = build_fix_prompt(seed, defects, shots, check if server is not None else None)
+            if cover_expected:
+                prompt += (
+                    "\n\nAfter basic use, fix every listed omission that fits the request, including"
+                    " expected features the user left open. If the user limited the request to a"
+                    " specific set, stay within that set."
+                )
             return await _stage(
                 event_store,
                 execution_id,
                 stage,
                 factory,
-                build_fix_prompt(seed, defects, shots, check if server is not None else None),
+                prompt,
                 tools=worker_tools,
                 timeout_seconds=timeout_seconds,
                 data={"defects": len(defects)},
@@ -845,7 +858,7 @@ async def complete_after_run(
             versions: dict[int, app_versions.AppVersion | None] = {}
             if 1 in played:
                 versions[1] = await keep_version()
-            fixed = await fix("fix", found, shots)
+            fixed = await fix("fix", found, shots, cover_expected=bool(defects))
             record["status"] = "fixed" if fixed is not None else "fix_failed"
             # A worker that rewrote a file, or stopped part-way, can break what worked,
             # and a worker cannot be sure what the page shows now.

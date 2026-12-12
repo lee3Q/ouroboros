@@ -434,6 +434,30 @@ def test_completion_without_confirmed_details_still_respects_the_request() -> No
     assert "Fix only defects consistent with the request" in fix
 
 
+@pytest.mark.asyncio
+async def test_only_the_initial_code_findings_prompt_expected_feature_fixes() -> None:
+    data = yaml.safe_load(_seed_content())
+    data["requester_answers"] = [
+        {"question": "Where should tasks live?", "answer": "Local only. No sync."}
+    ]
+    factory = _Factory(
+        ["- app.js: remaining count is missing", "done", "- app.js: startup error", "done"]
+    )
+
+    await _complete(factory, seed_content=yaml.safe_dump(data, allow_unicode=True))
+
+    fix, repair = (factory.calls[i]["prompt"] for i in (1, 3))
+    for prompt in (fix, repair):
+        assert "> Local only. No sync." in prompt
+        assert "Do not add a server, network service" in prompt
+    assert "app.js: remaining count is missing" in fix
+    assert "fix every listed omission that fits the request" in fix
+    assert "expected features the user left open" in fix
+    assert "stay within that set" in fix
+    assert "app.js: startup error" in repair
+    assert "expected features the user left open" not in repair
+
+
 def test_defects_are_bounded() -> None:
     reply = "\n".join(f"- {'x' * 500} {n}" for n in range(60))
 
@@ -847,6 +871,7 @@ async def test_a_worker_without_a_shell_gets_no_check_command(tmp_path) -> None:
     fix_prompt = factory.calls[3]["prompt"]
     assert "the screenshots are" in fix_prompt
     assert "To see the page after your changes" not in fix_prompt
+    assert "expected features the user left open" not in fix_prompt
 
 
 @pytest.mark.asyncio
