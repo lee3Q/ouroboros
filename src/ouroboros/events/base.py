@@ -145,5 +145,6 @@ class BaseEvent(BaseModel, frozen=True):
             aggregate_type=row["aggregate_type"],
             aggregate_id=row["aggregate_id"],
             data=payload,
+            consensus_id=row.get("consensus_id"),
             event_version=event_version,
         )
