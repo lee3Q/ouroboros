@@ -210,7 +210,7 @@ def test_the_recheck_asks_only_for_what_stops_basic_use() -> None:
     assert GOAL in prompt
     assert "Do not modify any file." in prompt
     assert "does not exist or is not loaded" in prompt
-    assert "Do not list missing features." in prompt
+    assert "Do not list other missing features." in prompt
     assert prompt.endswith("Reply with the list only, or the single word NONE.")
 
 
@@ -387,6 +387,110 @@ def test_the_review_prompt_asks_for_basic_use_first_then_each_expected_line() ->
     assert prompt.index("request's basic use") < prompt.index("each expected line above")
     assert "Do not modify any file." in prompt
     assert prompt.endswith("Reply with the list only, or the single word NONE.")
+
+
+@pytest.mark.parametrize("stage", ["review", "fix"])
+def test_completion_keeps_confirmed_scope_ahead_of_research(stage: str) -> None:
+    data = yaml.safe_load(_seed_content(expected=("(common) Group tasks into projects.",)))
+    data["sourced_scope"].update(
+        constraints=["Non-goal: projects"],
+        acceptance_criteria=["A recurring task keeps its schedule."],
+        assumptions=["Assume daily repeats only."],
+        expected_experience_sources=["https://example.org/research"],
+    )
+    data["acceptance_criteria"] = ["Generated criterion: show a project dashboard."]
+    data["requester_answers"] = [
+        {"question": "Which schedules?", "answer": "Weekly.\nMonthly too."}
+    ]
+    seed = Seed.from_dict(data)
+
+    if stage == "review":
+        prompt = build_review_prompt(seed)
+        assert "(common) Group tasks into projects." in prompt
+    else:
+        prompt = completion_pass.build_fix_prompt(seed, ("app.js: project grouping is missing",))
+        assert "app.js: project grouping is missing" in prompt
+
+    assert GOAL in prompt
+    assert "Non-goal: projects" in prompt
+    assert "A recurring task keeps its schedule." in prompt
+    assert "> Which schedules?\nAnswer:\n> Weekly.\n> Monthly too." in prompt
+    assert "Assume daily repeats only." not in prompt
+    assert "example.org" not in prompt
+    assert data["goal"] not in prompt
+    assert data["acceptance_criteria"][0] not in prompt
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("stage", ["review", "fix", "recheck", "repair"])
+async def test_completion_respects_corrections_without_losing_compatible_answers(
+    stage: str,
+) -> None:
+    data = yaml.safe_load(_seed_content(expected=("Automatically publish minutes.",)))
+    data["sourced_scope"].update(
+        goal="Draft meeting minutes.",
+        constraints=["No external sharing."],
+        acceptance_criteria=["Save on confirmation."],
+        assumptions=["Assume a public archive."],
+    )
+    data["requester_answers"] = [
+        {"question": "How?", "answer": "자동 저장\n발언자 표시 유지"},
+        {"question": "Correction?", "answer": "내가 확인하기 전 절대 저장하지 마"},
+    ]
+    factory = _Factory(["- app.py: preview fails", "done", "- app.py: saves early", "done"])
+    await _complete(factory, seed_content=yaml.safe_dump(data, allow_unicode=True))
+    prompts = dict(zip(("review", "fix", "recheck", "repair"), factory.calls, strict=True))
+    prompt = prompts[stage]["prompt"]
+
+    assert "No external sharing." in prompt
+    assert "Save on confirmation." in prompt
+    assert "> 자동 저장\n> 발언자 표시 유지" in prompt
+    assert "> 내가 확인하기 전 절대 저장하지 마" in prompt
+    assert "take precedence over conflicting answers" in prompt
+    assert "explicit correction or withdrawal" in prompt
+    assert "Keep compatible requirements" in prompt
+    assert "Assume a public archive." not in prompt
+    if stage == "recheck":
+        assert "violations of the confirmed request" in prompt
+        assert "Automatically publish minutes." not in prompt
+        assert "Do not list other missing features." in prompt
+
+
+def test_completion_without_confirmed_details_still_respects_the_request() -> None:
+    seed = Seed.from_dict(yaml.safe_load(_seed_content()))
+    review = build_review_prompt(seed)
+    fix = completion_pass.build_fix_prompt(seed, ("missing filters",))
+
+    for prompt in (review, fix):
+        assert "## Constraints" not in prompt
+        assert "## Acceptance Criteria" not in prompt
+        assert "## Requester answers" not in prompt
+    assert "Skip any part that conflicts with the request" in review
+    assert "Fix only defects consistent with the request" in fix
+
+
+@pytest.mark.asyncio
+async def test_only_the_initial_code_findings_prompt_expected_feature_fixes() -> None:
+    data = yaml.safe_load(_seed_content())
+    data["requester_answers"] = [
+        {"question": "Where should tasks live?", "answer": "Local only. No sync."}
+    ]
+    factory = _Factory(
+        ["- app.js: remaining count is missing", "done", "- app.js: startup error", "done"]
+    )
+
+    await _complete(factory, seed_content=yaml.safe_dump(data, allow_unicode=True))
+
+    fix, repair = (factory.calls[i]["prompt"] for i in (1, 3))
+    for prompt in (fix, repair):
+        assert "> Local only. No sync." in prompt
+        assert "Do not add a server, network service" in prompt
+    assert "app.js: remaining count is missing" in fix
+    assert "fix every listed omission that fits the request" in fix
+    assert "expected features the user left open" in fix
+    assert "stay within that set" in fix
+    assert "app.js: startup error" in repair
+    assert "expected features the user left open" not in repair
 
 
 def test_defects_are_bounded() -> None:
@@ -802,6 +906,7 @@ async def test_a_worker_without_a_shell_gets_no_check_command(tmp_path) -> None:
     fix_prompt = factory.calls[3]["prompt"]
     assert "the screenshots are" in fix_prompt
     assert "To see the page after your changes" not in fix_prompt
+    assert "expected features the user left open" not in fix_prompt
 
 
 @pytest.mark.asyncio
@@ -1037,7 +1142,7 @@ def test_the_plan_uses_every_control_and_the_fix_keeps_what_a_rewrite_had() -> N
         " keys, say), use each of them in some step: a later change can drop one"
     ) in plan
     assert (
-        "Keep everything that already works: before you rewrite a whole file, note every"
+        "Within that scope, keep everything that already works: before you rewrite a whole file, note every"
         " control, screen and feature it has, and check that the new file still has each."
     ) in fix
 

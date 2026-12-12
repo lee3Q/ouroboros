@@ -74,3 +74,19 @@ def test_render_seed_contract_for_execution_includes_core_sections() -> None:
     assert "- No external database" in rendered
     assert "## Ontology / Conceptual Lens" in rendered
     assert "## Exit Conditions" in rendered
+
+
+def test_only_sourced_contracts_give_confirmed_scope_precedence_over_answer_history() -> None:
+    data = _seed().to_dict()
+    data["requester_answers"] = [{"question": "Storage?", "answer": "Use a hosted database."}]
+
+    def render() -> str:
+        return render_seed_contract_for_execution(SeedContract.from_seed(Seed.from_dict(data)))
+
+    assert "Follow what the answers say" in render()
+    data["sourced_scope"] = {"goal": data["goal"], "constraints": ["Local storage only."]}
+    prompt = render()
+    assert "Local storage only." in prompt
+    assert "> Use a hosted database." in prompt
+    assert "take precedence over conflicting answers" in prompt
+    assert "Follow what the answers say" not in prompt
