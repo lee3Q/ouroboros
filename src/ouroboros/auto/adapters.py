@@ -20,6 +20,7 @@ from ouroboros.auto.answer_text import (
     answer_problems,
     normalize_answer,
 )
+from ouroboros.auto.answerer import UNREQUESTED_CHANGE_FAILURE
 from ouroboros.auto.interview_driver import InterviewBackend, InterviewTurn
 from ouroboros.auto.ledger_seed import workspace_has_existing_code
 from ouroboros.bigbang.answer_provenance import ANSWER_PROVENANCE_ARGUMENT, AnswerProvenance
@@ -1313,13 +1314,23 @@ class LLMAnswerRefiner:
         if earlier:
             lines = "\n".join(f"- {value}" for value in earlier)
             earlier_block = f"\nEarlier answers in this interview, oldest first:\n{lines}\n"
+        # The catch-all draft pairs every decision with the same verification
+        # policy. Asking for its paraphrase adds a stock tail to each answer
+        # (#3074). Keep the ledger default but ask only about this decision.
+        if section == "failure_modes" and generic_text == UNREQUESTED_CHANGE_FAILURE:
+            starting_point = (
+                "A starting point for this answer is what the user will see. "
+                "Keep warnings specific to this decision. If none apply, state just the decision. "
+                "Omit generic reminders to log failures or run tests."
+            )
+        else:
+            starting_point = f"A starting point, to rewrite in your own words: {generic_text}"
         concern = _PART_CONCERNS.get(section, "the part of the question still open")
         prompt = (
             f"Goal: {goal}\n\n"
             f"Interview question: {question}\n\n"
             f"Answer only this part of it: {concern}.\n"
-            f"{earlier_block}\n"
-            f"A starting point, to rewrite in your own words: {generic_text}"
+            f"{earlier_block}\n{starting_point}"
         )
         system = self.system_prompt(language)
         messages = [

@@ -31,7 +31,7 @@ import yaml
 
 from ouroboros.auto.adapters import REFINER_LANGUAGE_RULE, LLMAnswerRefiner
 from ouroboros.auto.answer_text import FALLBACK_ANSWERS
-from ouroboros.auto.answerer import AutoAnswer, AutoAnswerSource
+from ouroboros.auto.answerer import UNREQUESTED_CHANGE_FAILURE, AutoAnswer, AutoAnswerSource
 from ouroboros.auto.interview_driver import (
     AutoInterviewDriver,
     FunctionInterviewBackend,
@@ -295,6 +295,71 @@ async def test_a_refined_default_reaches_the_worker_as_a_labelled_assumption(
     # The question itself, with whatever options it named, never reaches the worker.
     assert SPEED_QUESTION not in prompt
     assert COUNT_QUESTION not in prompt
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("goal", "questions", "decisions", "warning", "boilerplate"),
+    [
+        (
+            GOAL,
+            (SPEED_QUESTION, COUNT_QUESTION),
+            (SPEED, COUNT),
+            "Log a failure if a slider value is outside its range.",
+            "Log a failure for anything untested.",
+        ),
+        (
+            KO_GOAL,
+            (KO_SPEED_QUESTION, "개수 슬라이더의 범위와 기본값은 무엇이어야 하나요?"),
+            (KO_SPEED, "개수 슬라이더는 100부터 5000까지, 기본값 1000입니다."),
+            "슬라이더 값이 범위를 벗어나면 실패로 기록한다.",
+            "테스트하지 않은 항목은 모두 실패로 기록한다.",
+        ),
+    ],
+    ids=["en", "ko"],
+)
+async def test_failure_prompts_avoid_boilerplate_but_keep_repeated_warnings(
+    empty_repo: Path,
+    tmp_path: Path,
+    goal: str,
+    questions: tuple[str, str],
+    decisions: tuple[str, str],
+    warning: str,
+    boilerplate: str,
+) -> None:
+    """Do not ask for a paraphrase of the same verification policy every turn (#3074)."""
+    prompts: list[str] = []
+
+    class SliderLLM:
+        async def complete(self, messages, config):
+            prompt = messages[1].content
+            prompts.append(prompt)
+            # A scripted paraphrase of the generic policy, or a concrete warning.
+            if UNREQUESTED_CHANGE_FAILURE in prompt:
+                text = boilerplate
+            elif "failure" in prompt.split("Earlier answers")[0]:
+                text = warning
+            else:
+                text = decisions[0] if questions[0] in prompt else decisions[1]
+            return Result.ok(
+                CompletionResponse(content=text, model="fake", usage=UsageInfo(1, 1, 2))
+            )
+
+    ledger = await _interview(
+        empty_repo, questions, goal=goal, refiner=LLMAnswerRefiner(SliderLLM())
+    )
+    answers = [item["answer"] for item in ledger.question_history if item["question"] in questions]
+    assert len(answers) == len(questions)
+    for answer, decision in zip(answers, decisions, strict=True):
+        assert decision in answer
+        assert boilerplate not in answer
+        assert answer.count(warning) == 1
+    seed = _recorded_seed(tmp_path, ledger, goal)
+    assert not any(boilerplate in line for line in seed.assumptions)
+    assert f"Failure modes: {warning}" in seed.assumptions
+    assert seed.sourced_scope is not None
+    assert seed.sourced_scope.assumptions == decisions
+    assert all(UNREQUESTED_CHANGE_FAILURE not in prompt for prompt in prompts)
 
 
 @pytest.mark.asyncio
