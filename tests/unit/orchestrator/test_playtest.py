@@ -191,6 +191,25 @@ def test_frame_rates_note_a_stall_and_a_browser_slower_than_a_users() -> None:
     assert len(many) == playtest.MAX_STALL_NOTES
 
 
+@pytest.mark.parametrize(
+    ("empty_fps", "middle_fps", "blame_app"),
+    [(30.0, 9.99, True), (29.99, 9.99, False), (30.0, 10.0, False)],
+)
+def test_stalls_around_the_best_step_do_not_decide_app_slowness(
+    empty_fps: float, middle_fps: float, blame_app: bool
+) -> None:
+    # Averages and both endpoints are under 10 even when the best step reaches 10.
+    summary, first, last = playtest.frame_notes(
+        [(1, {"wait": 1000}, 0.0), (2, {"wait": 2000}, middle_fps), (3, {"wait": 1000}, 1.0)],
+        empty_fps,
+    )
+
+    assert ("the app's own drawing" in summary) is blame_app
+    assert ("may be the play's" in summary) is not blame_app
+    assert first.startswith("while step 1 ")
+    assert last.startswith("while step 3 ")
+
+
 def test_a_page_far_slower_than_the_empty_browser_is_noted_as_the_apps_own_drawing() -> None:
     slow = [(1, {"wait": 2000}, 3.0), (2, {"drag": [400, 400, 880, 400, 1000]}, 2.0)]
 
@@ -801,6 +820,39 @@ class _FakePipe:
 
     def close(self) -> None:
         return None
+
+
+def test_enter_after_typing_sends_a_carriage_return_before_the_shot(tmp_path, monkeypatch) -> None:
+    calls = []
+
+    class RecordingPipe(_FakePipe):
+        def call(self, method: str, params: dict | None = None, session: str | None = None) -> dict:
+            if (
+                method == "Runtime.evaluate"
+                and params
+                and params.get("expression") == playtest._FIELD_FOCUSED_JS
+            ):
+                return {"result": {"value": True}}
+            if method.startswith("Input.") or method == "Page.captureScreenshot":
+                calls.append((method, params))
+            return super().call(method, params, session)
+
+    monkeypatch.setattr(playtest, "_Pipe", RecordingPipe)
+    monkeypatch.setattr(playtest, "LOAD_SETTLE_SECONDS", 0.0)
+    script = PlayScript(
+        page="index.html",
+        steps=({"type": "milk"}, {"press": "Enter"}, {"shot": "after-enter"}),
+    )
+
+    playtest.play(_site(tmp_path), script, tmp_path / "shots", "/bin/chrome")
+
+    typed, down, up, shot = calls
+    assert typed == ("Input.insertText", {"text": "milk"})
+    assert down[0] == up[0] == "Input.dispatchKeyEvent"
+    assert down[1]["key"] == up[1]["key"] == "Enter"
+    assert down[1]["type"] == "keyDown" and down[1]["text"] == "\r"
+    assert up[1]["type"] == "keyUp" and "text" not in up[1]
+    assert shot[0] == "Page.captureScreenshot"
 
 
 @pytest.mark.parametrize(
