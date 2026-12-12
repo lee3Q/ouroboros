@@ -243,3 +243,14 @@ def test_definition_declares_read_only_structured_contract() -> None:
     assert definition.output_schema is not None
     assert definition.output_schema["title"] == "ProjectRecord"
     assert json.loads(json.dumps(definition.output_schema))["type"] == "object"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "limit", [True, False, "1", 1.5, 0, -1, float("nan"), float("inf"), float("-inf")]
+)
+async def test_invalid_limit_fails_before_storage(limit: object, tmp_path: Path) -> None:
+    result = await ProjectStatusHandler(default_project_dir=tmp_path).handle({"limit": limit})
+    assert result.is_err
+    assert result.error.message == "limit must be a positive integer"
+    assert result.error.error_code is None

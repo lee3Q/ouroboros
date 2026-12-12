@@ -108,6 +108,9 @@ class ProjectStatusHandler:
             return _tool_error("workspace must be a non-empty canonical relative path")
 
         raw_limit = arguments.get("limit", _DEFAULT_RUN_LIMIT)
+        # JSON Schema integers include values such as 1.0, but the builder requires int.
+        if isinstance(raw_limit, float) and raw_limit.is_integer():
+            raw_limit = int(raw_limit)
         if isinstance(raw_limit, bool) or not isinstance(raw_limit, int) or raw_limit < 1:
             return _tool_error("limit must be a positive integer")
 
