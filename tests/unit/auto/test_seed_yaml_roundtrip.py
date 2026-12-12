@@ -18,7 +18,7 @@ from ouroboros.auto.ledger_seed import synthesize_seed_from_ledger, with_ledger_
 from ouroboros.auto.requester import requester_answer
 from ouroboros.core.seed import Seed
 from ouroboros.orchestrator.completion_pass import build_recheck_prompt
-from ouroboros.orchestrator.runner import build_system_prompt
+from ouroboros.orchestrator.runner import build_system_prompt, build_task_prompt
 
 
 def _ledger(answer: str) -> SeedDraftLedger:
@@ -86,12 +86,12 @@ def test_runner_and_recheck_keep_sourced_conditions(tmp_path: Path) -> None:
     data["sourced_scope"].update(constraints=[constraint], acceptance_criteria=[criterion])
     seed = Seed.from_dict(data)
     restored = load_seed(save_seed(seed, seeds_dir=tmp_path))
-    for prompt in (
-        build_system_prompt(restored, context_pack_enabled=False),
-        build_recheck_prompt(restored),
-    ):
-        assert constraint in prompt
-        assert criterion in prompt
+    system = build_system_prompt(restored, context_pack_enabled=False)
+    recheck = build_recheck_prompt(restored)
+    assert constraint in system and constraint in recheck
+    assert criterion in build_task_prompt(restored) and criterion in recheck
+    # The Markdown renderer quotes each logical line separately.
+    for prompt in (system, recheck):
         assert "Answer:\n> a\n> b" in prompt
 
 
