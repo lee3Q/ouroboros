@@ -1,0 +1,200 @@
+{
+  "main": {
+    "sha": "0a73acfb96435c7736d51ccd1001787252fc242d",
+    "tree": "ac0cd45d28ca9f8d7ad6d06b49c3dc0f7be55570",
+    "parents": [
+      "179cf493c0151d15b1b9a6b80e5fb076836ccc49"
+    ],
+    "ancestors": [],
+    "base": "0a73acfb96435c7736d51ccd1001787252fc242d",
+    "subject": "chore: raise HOL plugin scanner score to 87 for catalog listing (#3055)",
+    "delta": []
+  },
+  "5": {
+    "sha": "356915ee36742628f016fb803d0bfe1c6ef3f779",
+    "tree": "4c8edb053cdd3bef92bbe2331bdc8b0ebbf7dd00",
+    "parents": [
+      "5ac440f47473755efec431e96b6d1d1c985215a6"
+    ],
+    "ancestors": [
+      "main"
+    ],
+    "base": "0a73acfb96435c7736d51ccd1001787252fc242d",
+    "subject": "fix(run): carry confirmed scope and corrections through code recheck",
+    "delta": [
+      "60ac18eb99456344d645bb0c6e115c24451d8fd3",
+      "5ac440f47473755efec431e96b6d1d1c985215a6",
+      "356915ee36742628f016fb803d0bfe1c6ef3f779"
+    ]
+  },
+  "19": {
+    "sha": "43ce67772ae02ba38528c337de44aafb3aa8f236",
+    "tree": "00265bcb3639ffc763874d11f7e60f50659f5f48",
+    "parents": [
+      "a996e285588316ee0dbf52ad85fbea5b55855005"
+    ],
+    "ancestors": [
+      "main",
+      "5"
+    ],
+    "base": "0a73acfb96435c7736d51ccd1001787252fc242d",
+    "subject": "fix(auto): preserve requester decisions across reapproval and completion",
+    "delta": [
+      "60ac18eb99456344d645bb0c6e115c24451d8fd3",
+      "5ac440f47473755efec431e96b6d1d1c985215a6",
+      "356915ee36742628f016fb803d0bfe1c6ef3f779",
+      "a996e285588316ee0dbf52ad85fbea5b55855005",
+      "43ce67772ae02ba38528c337de44aafb3aa8f236"
+    ]
+  },
+  "U1": {
+    "sha": "7eb77449fbd5d7c75fd4198a517349d6fd8275fb",
+    "tree": "9d0f7d8b4c3001157426326436e1c50c49d3bac7",
+    "parents": [
+      "4b79541f19f51f9238cc6f79218cafcbcad85e3d"
+    ],
+    "ancestors": [
+      "main",
+      "5",
+      "19"
+    ],
+    "base": "0a73acfb96435c7736d51ccd1001787252fc242d",
+    "subject": "fix(auto): escape Unicode line breaks when persisting Seeds",
+    "delta": [
+      "60ac18eb99456344d645bb0c6e115c24451d8fd3",
+      "5ac440f47473755efec431e96b6d1d1c985215a6",
+      "356915ee36742628f016fb803d0bfe1c6ef3f779",
+      "a996e285588316ee0dbf52ad85fbea5b55855005",
+      "43ce67772ae02ba38528c337de44aafb3aa8f236",
+      "ac3a8d7acfc95b62baf93b6b37c27300e98e0efe",
+      "4b79541f19f51f9238cc6f79218cafcbcad85e3d",
+      "7eb77449fbd5d7c75fd4198a517349d6fd8275fb"
+    ]
+  },
+  "C7": {
+    "sha": "22eb64db70adafd8fb21f8ccb1ae7534e035ff2e",
+    "tree": "3f359cd42145eb65b5409891a3483ad7c312e92c",
+    "parents": [
+      "adcac329210938aa010ade152af7cfe21329723d"
+    ],
+    "ancestors": [
+      "main",
+      "5",
+      "19"
+    ],
+    "base": "0a73acfb96435c7736d51ccd1001787252fc242d",
+    "subject": "Reject contradictory replay evidence and unverified restores",
+    "delta": [
+      "60ac18eb99456344d645bb0c6e115c24451d8fd3",
+      "5ac440f47473755efec431e96b6d1d1c985215a6",
+      "356915ee36742628f016fb803d0bfe1c6ef3f779",
+      "a996e285588316ee0dbf52ad85fbea5b55855005",
+      "43ce67772ae02ba38528c337de44aafb3aa8f236",
+      "f365494494bca43c6baf6086589df19efe7ab13c",
+      "d3ded630ff8947560af4acd2699421a02e95e59b",
+      "8b3360bc36611c79983f624131c7c8f4f97cb075",
+      "c3c30438846229def5ff287a9f6fa50923b0941e",
+      "adcac329210938aa010ade152af7cfe21329723d",
+      "22eb64db70adafd8fb21f8ccb1ae7534e035ff2e"
+    ]
+  },
+  "C5": {
+    "sha": "148dbe917632421db90ae5490e7405e79a5e80f6",
+    "tree": "64da329982279b59f4c8b4eebc44c72589aec8b6",
+    "parents": [
+      "70acdaa3dd9ddb22d94db66f0b6761b8e337a436"
+    ],
+    "ancestors": [
+      "main"
+    ],
+    "base": "0a73acfb96435c7736d51ccd1001787252fc242d",
+    "subject": "fix(evaluation): verify integer-equivalent sales decimals and isolate Go output segments",
+    "delta": [
+      "916fac4a97ee6f30d8527c6969270a292d0f0c2b",
+      "9ec305f666fe55d77c2c3064a0bbfa04c6a285fe",
+      "68532156e266737181a03db82983a8441f301273",
+      "70acdaa3dd9ddb22d94db66f0b6761b8e337a436",
+      "148dbe917632421db90ae5490e7405e79a5e80f6"
+    ]
+  },
+  "20": {
+    "sha": "ed3a2faff6d51f5f5b89d967fe5c9f385fca8636",
+    "tree": "f1d127dd79011358e28f1a3757a5d452500078e0",
+    "parents": [
+      "0a73acfb96435c7736d51ccd1001787252fc242d"
+    ],
+    "ancestors": [
+      "main"
+    ],
+    "base": "0a73acfb96435c7736d51ccd1001787252fc242d",
+    "subject": "fix(claude): retain SDK terminal usage across completion attempts",
+    "delta": [
+      "ed3a2faff6d51f5f5b89d967fe5c9f385fca8636"
+    ]
+  },
+  "E2": {
+    "sha": "56031c30e54848989f0c82ffcad9a10101e189be",
+    "tree": "3cdaa33dbbc2b2877ec2d6d3baad1ff4f4a2e327",
+    "parents": [
+      "ed3a2faff6d51f5f5b89d967fe5c9f385fca8636"
+    ],
+    "ancestors": [
+      "main",
+      "20"
+    ],
+    "base": "0a73acfb96435c7736d51ccd1001787252fc242d",
+    "subject": "feat(interview): retain reported usage for stateful question calls",
+    "delta": [
+      "ed3a2faff6d51f5f5b89d967fe5c9f385fca8636",
+      "56031c30e54848989f0c82ffcad9a10101e189be"
+    ]
+  },
+  "M2": {
+    "sha": "6151583ba53e1dd925db2930f03e900456942ee4",
+    "tree": "add86344cc4d0c68db8fa573cb5112144446f644",
+    "parents": [
+      "0a73acfb96435c7736d51ccd1001787252fc242d"
+    ],
+    "ancestors": [
+      "main"
+    ],
+    "base": "0a73acfb96435c7736d51ccd1001787252fc242d",
+    "subject": "fix(mcp): keep rejected instances out of SDK schema diagnostics",
+    "delta": [
+      "6151583ba53e1dd925db2930f03e900456942ee4"
+    ]
+  },
+  "D1": {
+    "sha": "4b23272465a8129f82c9520a5d8987ba21d8d7b1",
+    "tree": "12640d00d3c235cb84756dcb51899209c4c58cda",
+    "parents": [
+      "0a73acfb96435c7736d51ccd1001787252fc242d"
+    ],
+    "ancestors": [
+      "main"
+    ],
+    "base": "0a73acfb96435c7736d51ccd1001787252fc242d",
+    "subject": "fix(interview): anchor explicit project roots when starting a session",
+    "delta": [
+      "4b23272465a8129f82c9520a5d8987ba21d8d7b1"
+    ]
+  },
+  "P3": {
+    "sha": "e73d9cb24f15d15b63866890f777b00900d21ccb",
+    "tree": "11a4ebd6766c70f235cbadfb5b0b2bd143613db2",
+    "parents": [
+      "c6e25cf86e7fdb2839d02c8dd58bf51be95279a0"
+    ],
+    "ancestors": [
+      "main"
+    ],
+    "base": "0a73acfb96435c7736d51ccd1001787252fc242d",
+    "subject": "Record synthetic browser observations and boundary reproduction steps",
+    "delta": [
+      "838499436fbe28701b26a81a8b3d16e1efc84f55",
+      "72656c2d8bb2c6a4b0aafa0bac72df8640fb0408",
+      "c6e25cf86e7fdb2839d02c8dd58bf51be95279a0",
+      "e73d9cb24f15d15b63866890f777b00900d21ccb"
+    ]
+  }
+}
