@@ -345,8 +345,17 @@ def build_pick_prompt(
 
 def parse_pick(reply: str | None) -> int:
     """The version a pick preferred, 1 or 2; 0 for neither or no answer."""
-    found = re.search(r"\b([012])\b", reply or "")
-    return int(found.group(1)) if found else 0
+    # A tie or a failed review can mention a version number without choosing it.
+    # Keep explicit answers such as "Version 2." and "2 - version 2 beats version 1".
+    answer = (reply or "").strip().casefold().removesuffix(".")
+    for winner in (1, 2):
+        if answer in (
+            str(winner),
+            f"version {winner}",
+            f"{winner} - version {winner} beats version {3 - winner}",
+        ):
+            return winner
+    return 0
 
 
 def build_fix_prompt(
