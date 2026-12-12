@@ -2415,7 +2415,7 @@ class EventStore:
 
                 # 001_initial defaults to CURRENT_TIMESTAMP (whole seconds), while
                 # SQLAlchemy binds the same instant with six fractional digits.
-                # Use one key for both sort directions and both cursor bounds.
+                # Normalize both sort directions. Cursor comparisons below preserve these ties.
                 stamp = events_table.c.timestamp
                 sort_timestamp = case(
                     (func.length(stamp) == 19, stamp.op("||")(".000000")),
@@ -2447,27 +2447,31 @@ class EventStore:
                             or not cursor[1]
                         ):
                             raise ValueError(f"{cursor_name} is invalid")
+                    # SQLite binds datetimes as YYYY-MM-DD HH:MM:SS.ffffff.
+                    # Padding a bare second only changes its relation to a
+                    # cursor at that exact second. Correct that tie by ID,
+                    # avoiding per-row CASE evaluation in both predicates.
+                    # Unary + keeps the type index eligible over a time scan.
+                    raw = literal_column("+events.timestamp", type_=stamp.type)
                     if cursor_after is not None:
-                        after_timestamp, after_id = cursor_after
+                        after, after_id = cursor_after
+                        same = raw == after
+                        if not after.microsecond:
+                            bare = after.replace(tzinfo=None).isoformat(" ", timespec="seconds")
+                            same = or_(same, raw == bare)
                         query = query.where(
-                            or_(
-                                sort_timestamp > after_timestamp,
-                                and_(
-                                    sort_timestamp == after_timestamp,
-                                    events_table.c.id > after_id,
-                                ),
-                            )
+                            or_(raw > after, and_(same, events_table.c.id > after_id))
                         )
                     if cursor_through is not None:
-                        through_timestamp, through_id = cursor_through
+                        through, through_id = cursor_through
+                        earlier = raw < through
+                        same = raw == through
+                        if not through.microsecond:
+                            bare = through.replace(tzinfo=None).isoformat(" ", timespec="seconds")
+                            earlier = and_(earlier, raw != bare)
+                            same = or_(same, raw == bare)
                         query = query.where(
-                            or_(
-                                sort_timestamp < through_timestamp,
-                                and_(
-                                    sort_timestamp == through_timestamp,
-                                    events_table.c.id <= through_id,
-                                ),
-                            )
+                            or_(earlier, and_(same, events_table.c.id <= through_id))
                         )
 
                 if payload_equals:
