@@ -156,7 +156,8 @@ def main(argv=None):
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--evidence", type=Path)
     source.add_argument("--job-id", help="Completed evaluate job to inspect read-only")
-    parser.add_argument("--db-path", type=Path, help="Local Ouroboros database for --job-id")
+    source.add_argument("--run-job-id", help="Completed execute_seed job with a linked evaluation")
+    parser.add_argument("--db-path", type=Path, help="Local Ouroboros database for job review")
     parser.add_argument(
         "--evidence-index", type=int, help="1-based citation within the job criterion"
     )
@@ -166,27 +167,28 @@ def main(argv=None):
     parser.add_argument("--send", action="store_true")
     parser.add_argument("--sha256", help="hash of the reviewed canonical request")
     args = parser.parse_args(argv)
+    job_id = args.run_job_id if args.run_job_id is not None else args.job_id
     try:
-        if args.job_id is not None:
+        if job_id is not None:
             from .job import read_job, review_hint, select_citation
 
             if (
-                not args.job_id.strip()
+                not job_id.strip()
                 or not args.seed
                 or not args.db_path
                 or args.evidence_index is None
             ):
-                raise ExampleError(
-                    "Job mode requires --seed, --db-path, --job-id and --evidence-index"
-                )
+                raise ExampleError("Job mode requires --seed, --db-path and --evidence-index")
             criteria, criterion = selected_criterion(args.seed, args.criterion)
-            job = asyncio.run(read_job(args.db_path, args.job_id))
+            job = asyncio.run(read_job(args.db_path, job_id, from_run=args.run_job_id is not None))
             excerpt, passed = select_citation(job, criteria, args.criterion, args.evidence_index)
             body = canonical_body(criterion, excerpt)
             print("Original criterion:", "passed" if passed else "failed")
         else:
             if args.db_path is not None or args.evidence_index is not None:
-                raise ExampleError("--db-path and --evidence-index require --job-id")
+                raise ExampleError(
+                    "--db-path and --evidence-index require --job-id or --run-job-id"
+                )
             body = request_bytes(
                 args.seed or BASE / "seed.json",
                 args.evidence or BASE / "evidence.json",
@@ -207,7 +209,7 @@ def main(argv=None):
                 raise ExampleError("A8_API_KEY is required")
             result = send_request(body, key)
             print("Advisory outcome:", result)
-            if args.job_id is not None:
+            if job_id is not None:
                 print(review_hint(passed, result), "Original verdict unchanged.")
         return 0
     except ExampleError as exc:

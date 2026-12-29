@@ -10,36 +10,65 @@ from ouroboros.persistence.event_store import EventStore, sqlite_database_url
 from . import ExampleError
 
 
-async def read_job(db_path: Path, job_id: str) -> JobSnapshot:
-    """Use the read-only event fold, never JobManager's recovery path."""
+async def _completed_job(store: EventStore, job_id: str) -> JobSnapshot:
+    events = await store.replay("job", job_id)
+    if not events or events[0].type != "mcp.job.created":
+        raise ExampleError("Job not found")
+    terminal = [
+        e
+        for e in events
+        if e.type
+        in {"mcp.job.completed", "mcp.job.failed", "mcp.job.interrupted", "mcp.job.cancelled"}
+    ]
+    if (
+        len(terminal) != 1
+        or terminal[0].type != "mcp.job.completed"
+        or terminal[0].data.get("status") != JobStatus.COMPLETED
+        or terminal[0].data.get("is_error") is not False
+    ):
+        raise ExampleError("Expected a completed job")
+    snapshot = fold_job_events(None, events, cursor=0).to_snapshot(job_id)
+    if (
+        snapshot.status != JobStatus.COMPLETED
+        or snapshot.error is not None
+        or snapshot.result_meta != terminal[0].data.get("result_meta")
+    ):
+        raise ExampleError("Missing or ambiguous job result")
+    return snapshot
+
+
+async def read_job(db_path: Path, job_id: str, *, from_run: bool = False) -> JobSnapshot:
+    """Read one evaluation, optionally via the run's explicit first successor."""
     try:
         if not db_path.expanduser().is_file():
             raise ExampleError("Expected an existing local database")
         store = EventStore(sqlite_database_url(db_path), read_only=True)
         try:
             await store.initialize()
-            events = await store.replay("job", job_id)
+            job = await _completed_job(store, job_id)
+            if not from_run:
+                return job
+
+            meta = job.result_meta
+            session = job.links.session_id
+            successor = meta.get("chained_evaluate_job_id")
+            if (
+                job.job_type != "execute_seed"
+                or not isinstance(session, str)
+                or not session.strip()
+                or meta.get("session_id", session) != session
+                or meta.get("evaluation_status") != "enqueued"
+                or not isinstance(successor, str)
+                or not successor.strip()
+                or successor == job_id
+            ):
+                raise ExampleError("Expected a run with a linked evaluation")
+            evaluation = await _completed_job(store, successor)
+            if evaluation.job_type != "evaluate" or evaluation.links.session_id != session:
+                raise ExampleError("Expected a linked evaluation in the same session")
+            return evaluation
         finally:
             await store.close()
-        if not events or events[0].type != "mcp.job.created":
-            raise ExampleError("Evaluation job not found")
-        terminal = [
-            e
-            for e in events
-            if e.type
-            in {"mcp.job.completed", "mcp.job.failed", "mcp.job.interrupted", "mcp.job.cancelled"}
-        ]
-        if (
-            len(terminal) != 1
-            or terminal[0].type != "mcp.job.completed"
-            or terminal[0].data.get("status") != JobStatus.COMPLETED
-            or terminal[0].data.get("is_error") is not False
-        ):
-            raise ExampleError("Expected a completed evaluation job")
-        snapshot = fold_job_events(None, events, cursor=0).to_snapshot(job_id)
-        if snapshot.result_meta != terminal[0].data.get("result_meta"):
-            raise ExampleError("Missing or ambiguous evaluation result")
-        return snapshot
     except ExampleError:
         raise
     except Exception:

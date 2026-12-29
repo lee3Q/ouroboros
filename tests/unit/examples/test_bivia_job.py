@@ -19,7 +19,9 @@ from ouroboros.evaluation.mechanical import MechanicalConfig
 from ouroboros.evaluation.models import SemanticResult
 from ouroboros.mcp.job_manager import JobManager
 from ouroboros.mcp.job_snapshot import JobLinks, JobStatus
-from ouroboros.mcp.tools.evaluation_handlers import EvaluateHandler
+from ouroboros.mcp.tools.evaluation_handlers import StartEvaluateHandler
+from ouroboros.mcp.tools.run_evaluate_chain import enqueue_chained_evaluation
+from ouroboros.mcp.types import ContentType, MCPContentItem, MCPToolResult
 from ouroboros.persistence.event_store import EventStore, sqlite_database_url
 
 SEED = cli.BASE / "seed.json"
@@ -44,7 +46,16 @@ def semantic_review(passed):
     )
 
 
-async def write_job(path):
+async def completed(manager, job_id):
+    async with asyncio.timeout(15):
+        job = await manager.get_snapshot(job_id)
+        while not job.is_terminal:
+            job, _ = await manager.wait_for_change(job.job_id, cursor=job.cursor)
+    assert job.status == JobStatus.COMPLETED
+    return job
+
+
+async def write_jobs(path):
     store = EventStore(sqlite_database_url(path))
     await store.initialize()
     manager = JobManager(store)
@@ -74,38 +85,44 @@ async def write_job(path):
                 side_effect=[semantic_review(True), semantic_review(False)],
             ),
         ):
-            result = await EvaluateHandler(event_store=store).handle(
-                {
-                    "session_id": "private-session",
-                    "artifact": "private artifact",
-                    "working_dir": str(path.parent),
-                    "seed_content": SEED.read_text(),
-                    "_force_in_process": True,
-                }
+            run = await manager.start_job(
+                job_type="execute_seed",
+                initial_message="queued",
+                links=JobLinks(session_id="private-session", preserve_runner_result=True),
+                runner=enqueue_chained_evaluation(
+                    MCPToolResult(
+                        content=(MCPContentItem(type=ContentType.TEXT, text="private artifact"),),
+                        meta={"session_id": "private-session", "status": "completed"},
+                    ),
+                    session_id="private-session",
+                    seed_content=SEED.read_text(),
+                    working_dir=project,
+                    auto_evolve=False,
+                    start_evaluate_handler=StartEvaluateHandler(
+                        event_store=store, job_manager=manager, agent_runtime_backend="codex"
+                    ),
+                ),
             )
-        assert result.is_ok
-        assert result.value.meta["executed_evidence"] is True
-        assert result.value.meta["acceptance_state"] == "rejected"
-        job = await manager.start_job(
-            job_type="evaluate",
-            initial_message="queued",
-            links=JobLinks(session_id="private-session"),
-            runner=asyncio.sleep(0, result=result.value),
-        )
-        async with asyncio.timeout(10):
-            while not job.is_terminal:
-                job, _ = await manager.wait_for_change(job.job_id, cursor=job.cursor)
-        assert job.status == JobStatus.COMPLETED
-        return job.job_id
+            run = await completed(manager, run.job_id)
+            job = await completed(manager, run.result_meta["chained_evaluate_job_id"])
+            assert job.result_meta["executed_evidence"] is True
+            assert job.result_meta["acceptance_state"] == "rejected"
+            return run.job_id, job.job_id
     finally:
         await manager.drain()
         await store.close()
 
 
 @pytest.fixture(scope="module")
-def saved_job(tmp_path_factory):
+def saved_chain(tmp_path_factory):
     path = tmp_path_factory.mktemp("bivia") / "jobs.db"
-    job_id = asyncio.run(write_job(path))
+    run_id, job_id = asyncio.run(write_jobs(path))
+    return path, run_id, job_id
+
+
+@pytest.fixture(scope="module")
+def saved_job(saved_chain):
+    path, _, job_id = saved_chain
     return path, asyncio.run(read_job(path, job_id))
 
 
@@ -292,3 +309,90 @@ def test_approved_row_can_be_questioned_without_changing_approval(saved_job):
     assert excerpt == CITATION and passed is True
     assert "Possible disagreement" in review_hint(passed, "conflicting")
     assert approved.result_meta["final_approved"] is True
+
+
+def test_run_id_selects_same_citation_and_keeps_link_private(saved_chain, saved_job, capsys):
+    path, run_id, job_id = saved_chain
+    args = job_args(saved_job)
+    args[4:6] = ["--run-job-id", run_id]
+    body = cli.canonical_body(CRITERIA[1], CITATION)
+    digest = hashlib.sha256(body).hexdigest()
+    with (
+        patch.object(cli, "send_request", return_value="abstained") as send,
+        patch.object(cli, "os") as env,
+    ):
+        assert cli.main(args) == 0
+        stdout = capsys.readouterr().out
+        assert digest in stdout and body.decode() in stdout
+        for hidden in (run_id, job_id, "private"):
+            assert hidden not in stdout
+        env.environ.get.assert_not_called()
+        send.assert_not_called()
+        env.environ.get.return_value = "TEST_KEY"
+        assert cli.main([*args, "--send", "--sha256", digest]) == 0
+        send.assert_called_once_with(body, "TEST_KEY")
+        assert "No opinion" in capsys.readouterr().out
+    assert asyncio.run(read_job(path, run_id, from_run=True)) == saved_job[1]
+
+
+@pytest.mark.parametrize(
+    "problem",
+    [
+        "wrong source",
+        "no link",
+        "missing successor",
+        "wrong target",
+        "other session",
+        "conflicting session",
+        "self link",
+        "enqueue failed",
+        "pending",
+    ],
+)
+def test_invalid_run_never_sends(saved_chain, saved_job, problem):
+    path, run_id, job_id = saved_chain
+    run = asyncio.run(read_job(path, run_id))
+    target = saved_job[1]
+    meta = dict(run.result_meta)
+    if problem == "wrong source":
+        run = replace(run, job_type="auto")
+    elif problem == "no link":
+        meta.pop("chained_evaluate_job_id")
+    elif problem == "missing successor":
+        meta["chained_evaluate_job_id"] = "unknown"
+    elif problem == "wrong target":
+        target = replace(target, job_type="ralph")
+    elif problem == "other session":
+        target = replace(
+            target,
+            links=JobLinks(session_id="other"),
+            result_meta={**target.result_meta, "session_id": "other"},
+        )
+    elif problem == "conflicting session":
+        meta["session_id"] = "other"
+    elif problem == "self link":
+        meta["chained_evaluate_job_id"] = run_id
+    elif problem == "enqueue failed":
+        meta["evaluation_status"] = "enqueue_failed"
+    else:
+        target = replace(target, status=JobStatus.RUNNING)
+    run = replace(run, result_meta=meta)
+    args = job_args(saved_job)
+    args[4:6] = ["--run-job-id", run_id]
+    digest = hashlib.sha256(cli.canonical_body(CRITERIA[1], CITATION)).hexdigest()
+
+    async def lookup(store, key):
+        if key == run_id:
+            return run
+        if key == job_id:
+            return target
+        raise ExampleError("Unknown job")
+
+    with (
+        patch("examples.bivia.job._completed_job", lookup),
+        patch.object(cli, "send_request") as send,
+        patch.object(cli, "os") as env,
+    ):
+        assert cli.main([*args, "--send", "--sha256", digest]) == 1
+        env.environ.get.assert_not_called()
+        send.assert_not_called()

@@ -61,7 +61,34 @@ start at 1. Replace the example paths and job ID below.
   --criterion 2 --evidence-index 1
 ```
 
-The command opens the database read-only, replays that job and closes the
+### Starting with an Auto run
+
+Auto can finish its handoff while the execution and evaluation are still
+running. Take the **Job ID under Execution** from the Auto result (the
+`execute_seed` job), or the `job_id` under **Execution started** in the MCP
+result. The initial Auto job ID, the `auto_...` session ID and the execution
+ID refer to different records.
+
+1. Use `.venv/bin/ooo job result job_RUN` to find **Chained Evaluation Job ID**.
+2. Once evaluation completes, use `.venv/bin/ooo job result job_EVALUATION`
+   to pick a criterion and a citation. Use the Seed written by this Auto run.
+3. Preview the citation using the original run ID.
+
+```sh
+.venv/bin/python -m examples.bivia --seed ./seed.yaml \
+  --db-path /path/to/ouroboros.db --run-job-id job_RUN \
+  --criterion 2 --evidence-index 1
+```
+
+The run must have a completed job record with an enqueued evaluation.
+The example follows only its recorded `chained_evaluate_job_id` and checks
+that both jobs belong to the same session. It never picks the newest
+evaluation or follows a Ralph retry. If automatic evaluation was off, use
+`--job-id` with an explicitly selected, completed evaluation instead.
+
+### Preview and optional disclosure
+
+The command opens the database read-only, replays the selected jobs and closes the
 store before previewing the request. It never resumes a job. The preview
 prints the selected text to your terminal, so use a private terminal. Check
 the run and revision yourself. A matching list of criteria cannot establish
@@ -100,7 +127,9 @@ or abstention. Never use it as an acceptance check. Invalid input and
 transport errors exit nonzero.
 
 The offline tests run a local command, substitute semantic responses,
-persist a real evaluation job and mock outbound calls.
+connect a synthetic run to a real evaluation through
+`enqueue_chained_evaluation` and `StartEvaluateHandler`, and mock outbound
+calls. The run fixture starts at the execution handoff and needs no model key.
 
 ```sh
 .venv/bin/python -m pytest tests/unit/examples/test_bivia*.py -q
